@@ -1,0 +1,67 @@
+{
+  "history": [
+    {
+      "id": "hist-1796963808962",
+      "title": "Live Backend Test",
+      "rawText": "Hey team, we need to build a modern website quickly with a booking form and clean UI for our new wellness studio. Nothing crazy, just a simple site with a few pages like Home, About, and Services so customers can find us and book appointments. We want it to look sleek and professional, similar to top boutique studios. Let's aim to get this live soon—let me know what you think!",
+      "editedSections": {},
+      "checklistItems": [
+        {
+          "id": "deliv-span-3",
+          "label": "Booking form functionality",
+          "quote": "booking form",
+          "checked": false,
+          "status": "confirmed"
+        },
+        {
+          "id": "deliv-span-1",
+          "label": "Home page",
+          "quote": "Home",
+          "checked": false,
+          "status": "confirmed"
+        },
+        {
+          "id": "deliv-span-2",
+          "label": "About page",
+          "quote": "About",
+          "checked": false,
+          "status": "confirmed"
+        },
+        {
+          "id": "tbc-timeline",
+          "label": "[To be confirmed] Clarify Timeline & Deadlines (\"quickly\", \"soon\")",
+          "quote": "quickly",
+          "checked": false,
+          "status": "tbc"
+        },
+        {
+          "id": "tbc-content",
+          "label": "[To be confirmed] Define Content & Assets Ownership",
+          "quote": null,
+          "checked": false,
+          "status": "tbc"
+        },
+        {
+          "id": "tbc-budget",
+          "label": "[To be confirmed] Define Budget & Constraints",
+          "quote": null,
+          "checked": false,
+          "status": "tbc"
+        },
+        {
+          "id": "tbc-acceptance",
+          "label": "[To be confirmed] Define Definition of Done / Acceptance",
+          "quote": null,
+          "checked": false,
+          "status": "tbc"
+        }
+      ],
+      "clarityScore": 8,
+      "savedAt": "2026-12-11T04:36:48.962Z"
+    }
+  ],
+  "customRules": {
+    "confirmedKeywords": [],
+    "unclearKeywords": []
+  }
+}

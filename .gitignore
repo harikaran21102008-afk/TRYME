@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment & local deployment files
+.env
+.env.*
+.vercel/
+
+# Submission archives
+scopeguard-submission.zip
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
