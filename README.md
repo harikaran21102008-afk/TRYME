@@ -10,13 +10,13 @@ ScopeGuard turns unstructured, vague client messages (emails, Slack threads, or 
 - **6-Pillar Scope Audit:** Evaluates requests across *Scope & Deliverables*, *Features & Functionality*, *Timeline & Deadlines*, *Content & Assets Ownership*, *Budget & Constraints*, and *Definition of Done / Acceptance*.
 - **Interactive Draft Brief & Checklist:** Auto-generates an editable project brief, deliverables checklist, and targeted client clarification questions.
 - **Custom Keyword Rules:** Configure domain-specific confirmed and unclear keyword rules mapped to pillars.
-- **Persistence & Sharing:** Runs standalone in the browser via `localStorage` or connects to the included Express API (`server/index.js`, Vercel serverless entry `api/index.js`) for saved audit history and shareable `?brief=<id>` links.
+- **Persistence & Sharing:** Runs standalone in the browser via `localStorage`, locally via Express (`server/index.js`), on Vercel (`api/index.js`), or on **Cloudflare Workers with Static Assets** (`worker/index.js`, with optional Workers KV persistence via `SCOPEGUARD_KV`) for saved audit history and shareable `?brief=<id>` links.
 - **Export & Print:** Export briefs to Markdown, copy client clarification questions, or print a formatted brief view.
 
 ## Tech Stack
 
 - **Frontend:** React 19, Vite 6, Tailwind CSS v4, Lucide React
-- **Backend / Serverless:** Express 5 (`server/index.js`, `api/index.js`, `vercel.json`)
+- **Backend / Edge:** Express 5 (`server/index.js`, `api/index.js`, `vercel.json`) & Cloudflare Workers with Static Assets (`worker/index.js`, `wrangler.jsonc`)
 - **Testing:** Vitest
 
 ## Project Structure
@@ -24,10 +24,15 @@ ScopeGuard turns unstructured, vague client messages (emails, Slack threads, or 
 ```text
 ├── api/index.js                # Vercel serverless Express entry point
 ├── server/
+│   ├── apiCore.js              # Shared runtime-agnostic API router
 │   ├── index.js                # Express API routes & local server
 │   ├── store.js                # JSON file store (uses /tmp on Vercel)
 │   ├── data/db.json            # Local persistence store
 │   └── api.test.js             # Express API unit tests
+├── worker/
+│   ├── index.js                # Cloudflare Worker fetch entrypoint (/api/* + ASSETS)
+│   ├── store.js                # Workers KV + memory fallback store
+│   └── worker.test.js          # Cloudflare Worker unit tests
 ├── src/
 │   ├── components/             # UI components (auditor, editor, landing page, etc.)
 │   ├── data/samples.js         # Built-in sample client requests
@@ -42,7 +47,8 @@ ScopeGuard turns unstructured, vague client messages (emails, Slack threads, or 
 ├── index.html
 ├── package.json
 ├── vercel.json
-└── vite.config.js
+├── vite.config.js
+└── wrangler.jsonc              # Cloudflare Workers + Static Assets config
 ```
 
 ## Getting Started
@@ -77,6 +83,35 @@ npm run server
 npm test
 npm run build
 ```
+
+## Deploy to Cloudflare Workers
+
+ScopeGuard is configured in `wrangler.jsonc` for **Cloudflare Workers with Static Assets** (`dist/` served via `ASSETS` with SPA routing, and `/api/*` handled by `worker/index.js`).
+
+### Local Worker Preview & CLI Deploy
+
+```bash
+npm run cf:dev
+npm run cf:deploy
+```
+
+### Deploy from GitHub (Cloudflare Workers Builds)
+
+1. In the Cloudflare dashboard, go to **Workers & Pages → Create → Import a repository** and select your repository.
+2. Use:
+   - **Build command:** `npm run build`
+   - **Deploy command:** `npx wrangler deploy`
+3. Deploy — `/api/health`, `/api/analyze`, `/api/history`, and `/api/rules` work immediately out of the box.
+
+### Optional: Durable Workers KV Persistence
+
+Without a KV binding, the Worker uses isolate memory (while the browser also persists history and custom rules in `localStorage`). For durable edge storage across deployments:
+
+1. Create a KV namespace:
+   ```bash
+   npx wrangler kv namespace create SCOPEGUARD_KV
+   ```
+2. Uncomment the `kv_namespaces` block in `wrangler.jsonc` and paste your namespace ID (or bind `SCOPEGUARD_KV` in the Cloudflare dashboard under **Settings → Bindings**).
 
 ## API Endpoints
 

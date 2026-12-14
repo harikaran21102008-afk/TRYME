@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "scopeguard",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-01-01",
+  "build": {
+    "command": "npm run build"
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Optional durable persistence via Workers KV:
+  // 1. Run: npx wrangler kv namespace create SCOPEGUARD_KV
+  // 2. Uncomment and set the returned namespace ID:
+  // ,
+  // "kv_namespaces": [
+  //   {
+  //     "binding": "SCOPEGUARD_KV",
+  //     "id": "<your-kv-namespace-id>"
+  //   }
+  // ]
+}

@@ -7,7 +7,9 @@ dist/
 # Environment & local deployment files
 .env
 .env.*
+.dev.vars
 .vercel/
+.wrangler/
 
 # Submission archives
 scopeguard-submission.zip

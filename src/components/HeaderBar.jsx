@@ -46,7 +46,7 @@ export function HeaderBar({
               <span
                 title={
                   backendOnline
-                    ? 'Connected to live ScopeGuard Express API'
+                    ? 'Connected to live ScopeGuard API'
                     : 'Offline fallback (local browser mode)'
                 }
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
