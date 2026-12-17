@@ -7,57 +7,62 @@
       "editedSections": {},
       "checklistItems": [
         {
+          "checked": false,
           "id": "deliv-span-3",
           "label": "Booking form functionality",
           "quote": "booking form",
-          "checked": false,
           "status": "confirmed"
         },
         {
+          "checked": false,
           "id": "deliv-span-1",
           "label": "Home page",
           "quote": "Home",
-          "checked": false,
           "status": "confirmed"
         },
         {
+          "checked": false,
           "id": "deliv-span-2",
           "label": "About page",
           "quote": "About",
-          "checked": false,
           "status": "confirmed"
         },
         {
+          "checked": false,
           "id": "tbc-timeline",
           "label": "[To be confirmed] Clarify Timeline & Deadlines (\"quickly\", \"soon\")",
           "quote": "quickly",
-          "checked": false,
           "status": "tbc"
         },
         {
+          "checked": false,
           "id": "tbc-content",
           "label": "[To be confirmed] Define Content & Assets Ownership",
           "quote": null,
-          "checked": false,
           "status": "tbc"
         },
         {
+          "checked": false,
           "id": "tbc-budget",
           "label": "[To be confirmed] Define Budget & Constraints",
           "quote": null,
-          "checked": false,
           "status": "tbc"
         },
         {
+          "checked": false,
           "id": "tbc-acceptance",
           "label": "[To be confirmed] Define Definition of Done / Acceptance",
           "quote": null,
-          "checked": false,
           "status": "tbc"
         }
       ],
+      "clientAnswers": {
+        "q-span-10": ""
+      },
       "clarityScore": 8,
-      "savedAt": "2026-12-11T04:36:48.962Z"
+      "riskLevel": "High",
+      "savedAt": "2026-12-11T04:36:48.962Z",
+      "updatedAt": "2026-12-16T17:01:44.715938300+00:00"
     }
   ],
   "customRules": {

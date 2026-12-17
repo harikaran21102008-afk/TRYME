@@ -104,6 +104,12 @@ describe('ScopeGuard Express API', () => {
     expect(getRes.body.item.title).toBe('API Test Brief');
     expect(getRes.body.analysis.stats.confirmedCount).toBeGreaterThanOrEqual(2);
 
+    const patchRes = await dispatch(app, 'PATCH', `/api/history/${item.id}`, {
+      clientAnswers: { 'q-1': 'Launch on April 1' },
+    });
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.item.clientAnswers['q-1']).toBe('Launch on April 1');
+
     const delRes = await dispatch(app, 'DELETE', `/api/history/${item.id}`);
     expect(delRes.status).toBe(200);
     expect(delRes.body.remaining).toBe(0);

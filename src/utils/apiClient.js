@@ -1,23 +1,34 @@
 async function requestJson(url, options = {}) {
+  const { headers = {}, ...rest } = options;
+  const hasBody = rest.body !== undefined && rest.body !== null;
   const res = await fetch(url, {
+    ...rest,
     headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
+      ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
     },
-    ...options,
   });
+
   if (!res.ok) {
-    throw new Error(`API ${res.status}: ${res.statusText}`);
+    let errorMessage = `API ${res.status}: ${res.statusText}`;
+    try {
+      const errBody = await res.json();
+      if (errBody?.error) errorMessage = errBody.error;
+    } catch {
+      // Keep HTTP status fallback when body is not JSON
+    }
+    throw new Error(errorMessage);
   }
   return res.json();
 }
 
 export const apiClient = {
   health: () => requestJson('/api/health'),
-  analyze: (rawText, customRules) =>
+  analyze: (rawText, customRules, signal) =>
     requestJson('/api/analyze', {
       method: 'POST',
       body: JSON.stringify({ rawText, customRules }),
+      ...(signal ? { signal } : {}),
     }),
   getHistory: () => requestJson('/api/history'),
   getHistoryItem: (id) =>
@@ -25,6 +36,11 @@ export const apiClient = {
   saveHistory: (payload) =>
     requestJson('/api/history', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateHistoryItem: (id, payload) =>
+    requestJson(`/api/history/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
       body: JSON.stringify(payload),
     }),
   deleteHistory: (id) =>

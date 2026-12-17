@@ -20,4 +20,11 @@ export const SAMPLE_REQUESTS = [
     description: 'Ultra-short Slack message packed with buzzwords ("simple", "ASAP", "sleek").',
     text: `hey can u build a simple landing page + dashboard ASAP? needs to be super sleek, responsive, and intuitive. we need user login and analytics, etc. budget is flexible, just need it fast before the investor demo next week.`,
   },
+  {
+    id: 'complete-brief',
+    label: 'Complete Brief (100/100)',
+    source: 'Email',
+    description: 'All 6 pillars clearly defined with zero vague buzzwords.',
+    text: `Hi team, we need to build 5 pages (Home, About, Services, Pricing, Contact) with a booking form and Stripe checkout. Target launch is by November 15. We will provide copy and photos along with our brand guidelines. Approved budget is $8,000 built in React. Acceptance criteria: user acceptance testing sign-off and 2 rounds of revisions.`,
+  },
 ];

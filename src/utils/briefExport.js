@@ -64,12 +64,40 @@ ${questionsMd}
 
 export function buildClientQuestionsText(questions) {
   return [
-    'Hi! Before we finalize the project scope and timeline, could you please clarify a few quick details?',
+    'Hey! Thanks for sending this over. Before I put together a firm quote and timeline, could you clarify a few quick things?',
     '',
     ...questions.map(
       (q, i) => `${i + 1}. [${q.risk} Priority - ${q.pillar}] ${q.question}`
     ),
     '',
-    'Once confirmed, we can lock in the deliverables and schedule.',
+    'Once we lock these down, I can send over the final plan and schedule.',
   ].join('\n');
+}
+
+/**
+ * Copy text using the async Clipboard API, falling back to execCommand on HTTP LAN origins.
+ */
+export async function copyTextToClipboard(text) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to legacy textarea selection copy on insecure HTTP origins
+    }
+  }
+
+  if (typeof document === 'undefined') return false;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    return document.execCommand('copy');
+  } finally {
+    document.body.removeChild(textarea);
+  }
 }

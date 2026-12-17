@@ -45,7 +45,7 @@ function decodeId(rawId) {
   }
 }
 
-async function handleHistoryItemRoute(method, rawId, store) {
+async function handleHistoryItemRoute(method, rawId, body, store) {
   const id = decodeId(rawId);
   if (!id) {
     return { status: 400, body: { error: 'Invalid brief ID' } };
@@ -59,6 +59,34 @@ async function handleHistoryItemRoute(method, rawId, store) {
     }
     const analysis = analyzeRequest(item.rawText, db.customRules);
     return { status: 200, body: { item, analysis } };
+  }
+
+  if (method === 'PATCH') {
+    const idx = db.history.findIndex((entry) => entry.id === id);
+    if (idx === -1) {
+      return { status: 404, body: { error: 'Brief not found' } };
+    }
+    const current = db.history[idx];
+    const nextItem = {
+      ...current,
+      ...(body?.clientAnswers &&
+      typeof body.clientAnswers === 'object' &&
+      !Array.isArray(body.clientAnswers)
+        ? { clientAnswers: body.clientAnswers }
+        : {}),
+      ...(body?.editedSections &&
+      typeof body.editedSections === 'object' &&
+      !Array.isArray(body.editedSections)
+        ? { editedSections: body.editedSections }
+        : {}),
+      ...(Array.isArray(body?.checklistItems)
+        ? { checklistItems: body.checklistItems }
+        : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    db.history[idx] = nextItem;
+    await store.writeDb(db);
+    return { status: 200, body: { item: nextItem } };
   }
 
   if (method === 'DELETE') {
@@ -105,8 +133,7 @@ export async function handleApiRequest({
 
   if (normalizedMethod === 'POST' && cleanPath === '/api/analyze') {
     const { rawText = '', customRules } = body || {};
-    const db = await store.readDb();
-    const activeRules = customRules || db.customRules;
+    const activeRules = customRules || (await store.readDb()).customRules;
 
     const t0 = performance.now();
     const analysis = analyzeRequest(rawText, activeRules);
@@ -126,10 +153,12 @@ export async function handleApiRequest({
 
     if (normalizedMethod === 'POST') {
       const {
+        id,
         title,
         rawText,
         editedSections,
         checklistItems,
+        clientAnswers,
         clarityScore,
         riskLevel,
       } = body || {};
@@ -139,12 +168,20 @@ export async function handleApiRequest({
       }
 
       const db = await store.readDb();
+      const safeId =
+        typeof id === 'string' && id.trim() && !db.history.some((h) => h.id === id.trim())
+          ? id.trim()
+          : `hist-${Date.now()}`;
       const entry = {
-        id: `hist-${Date.now()}`,
+        id: safeId,
         title: (typeof title === 'string' && title.trim()) || 'Untitled Audit',
         rawText,
         editedSections: editedSections || {},
         checklistItems: Array.isArray(checklistItems) ? checklistItems : [],
+        clientAnswers:
+          clientAnswers && typeof clientAnswers === 'object' && !Array.isArray(clientAnswers)
+            ? clientAnswers
+            : {},
         clarityScore: typeof clarityScore === 'number' ? clarityScore : 0,
         riskLevel: riskLevel || 'High',
         savedAt: new Date().toISOString(),
@@ -163,7 +200,7 @@ export async function handleApiRequest({
     if (!rawId || rawId.includes('/')) {
       return { status: 404, body: { error: 'Not found' } };
     }
-    return handleHistoryItemRoute(normalizedMethod, rawId, store);
+    return handleHistoryItemRoute(normalizedMethod, rawId, body, store);
   }
 
   if (cleanPath === '/api/rules') {

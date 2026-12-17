@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   SlidersHorizontal,
   X,
@@ -19,14 +19,41 @@ export function CustomRulesModal({
   const [confirmedPillar, setConfirmedPillar] = useState('scope');
   const [unclearInput, setUnclearInput] = useState('');
   const [unclearPillar, setUnclearPillar] = useState('scope');
+  const modalRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevFocus = document.activeElement;
+    const modal = modalRef.current;
+    const focusables = modal?.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    focusables?.[0]?.focus();
+
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && focusables && focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -56,20 +83,21 @@ export function CustomRulesModal({
       aria-modal="true"
       aria-label="Custom Rule and Buzzword Dictionary"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1815]/40 p-4 backdrop-blur-[1px]"
     >
       <div
+        ref={modalRef}
         onClick={(e) => e.stopPropagation()}
-        className="animate-pop-in w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className="animate-pop-in w-full max-w-xl rounded-xl border border-[#1c1815]/15 bg-[#faf6ef] shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#1c1815]/10 px-5 py-4">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4.5 w-4.5 text-slate-700" />
+            <SlidersHorizontal className="h-4.5 w-4.5 text-[#0f766e]" />
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="font-editorial opsz-label text-[18px] text-[#1c1815]">
                 Custom Rule &amp; Buzzword Dictionary
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs font-light text-[#54493f]">
                 Add agency-specific deliverables or vague buzzwords mapped to any of the 6 pillars.
               </p>
             </div>
@@ -77,7 +105,7 @@ export function CustomRulesModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-[#54493f] hover:bg-[#f3ecdf] hover:text-[#1c1815] focus-visible:ring-2 focus-visible:ring-[#7b2d3b] focus-visible:outline-none"
             aria-label="Close dictionary modal"
           >
             <X className="h-4 w-4" />
@@ -87,22 +115,23 @@ export function CustomRulesModal({
         <div className="space-y-5 p-5">
           {/* Custom Confirmed Deliverables */}
           <div>
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
               Confirmed Deliverable / Requirement Terms
             </div>
-            <form onSubmit={handleAddConfirmed} className="flex flex-wrap gap-2">
+            <form onSubmit={handleAddConfirmed} className="flex flex-wrap items-end gap-2">
               <input
                 type="text"
+                aria-label="Confirmed deliverable term"
                 value={confirmedInput}
                 onChange={(e) => setConfirmedInput(e.target.value)}
                 placeholder="e.g., HubSpot integration, SOC2"
-                className="min-w-44 flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+                className="underline-input min-w-44 flex-1"
               />
               <select
                 value={confirmedPillar}
                 onChange={(e) => setConfirmedPillar(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 focus:border-slate-400 focus:outline-none"
+                className="rounded-md border border-[#1c1815]/20 bg-[#f3ecdf] px-2.5 py-1.5 text-xs text-[#1c1815] focus:outline-none"
                 aria-label="Confirmed rule pillar"
               >
                 {PILLARS.map((p) => (
@@ -113,7 +142,7 @@ export function CustomRulesModal({
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
+                className="inline-flex items-center gap-1 rounded-md bg-[#1c1815] px-3 py-1.5 text-xs font-medium uppercase tracking-[0.12em] text-[#faf6ef] hover:bg-[#115e59]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add
@@ -121,7 +150,7 @@ export function CustomRulesModal({
             </form>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {customRules.confirmedKeywords.length === 0 ? (
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#54493f]">
                   No custom deliverable terms added yet.
                 </span>
               ) : (
@@ -153,23 +182,24 @@ export function CustomRulesModal({
           </div>
 
           {/* Custom Unclear Buzzwords */}
-          <div className="border-t border-slate-100 pt-4">
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-amber-900">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+          <div className="border-t border-[#1c1815]/10 pt-4">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-amber-950">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
               Vague / Flagged Buzzwords
             </div>
-            <form onSubmit={handleAddUnclear} className="flex flex-wrap gap-2">
+            <form onSubmit={handleAddUnclear} className="flex flex-wrap items-end gap-2">
               <input
                 type="text"
+                aria-label="Vague or flagged buzzword"
                 value={unclearInput}
                 onChange={(e) => setUnclearInput(e.target.value)}
                 placeholder="e.g., viral, next-gen, AI-powered"
-                className="min-w-44 flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+                className="underline-input min-w-44 flex-1"
               />
               <select
                 value={unclearPillar}
                 onChange={(e) => setUnclearPillar(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 focus:border-slate-400 focus:outline-none"
+                className="rounded-md border border-[#1c1815]/20 bg-[#f3ecdf] px-2.5 py-1.5 text-xs text-[#1c1815] focus:outline-none"
                 aria-label="Unclear rule pillar"
               >
                 {PILLARS.map((p) => (
@@ -180,7 +210,7 @@ export function CustomRulesModal({
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700"
+                className="inline-flex items-center gap-1 rounded-md bg-[#7b2d3b] px-3 py-1.5 text-xs font-medium uppercase tracking-[0.12em] text-[#faf6ef] hover:bg-[#5e1f2b]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add
@@ -188,7 +218,7 @@ export function CustomRulesModal({
             </form>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {customRules.unclearKeywords.length === 0 ? (
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#54493f]">
                   No custom buzzwords added yet.
                 </span>
               ) : (

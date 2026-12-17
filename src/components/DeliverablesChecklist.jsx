@@ -13,6 +13,7 @@ export function DeliverablesChecklist({
   onUpdateLabel,
   onAddItem,
   onDeleteItem,
+  onSelectQuote,
 }) {
   const [newLabel, setNewLabel] = useState('');
 
@@ -27,51 +28,51 @@ export function DeliverablesChecklist({
   const completedCount = items.filter((i) => i.checked).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <ListChecks className="h-4 w-4 text-slate-600" />
-            <h3 className="text-sm font-semibold text-slate-900">
-              Interactive Deliverables Checklist
-            </h3>
+            <ListChecks className="h-4 w-4 text-[#0f766e]" />
+            <h2 className="font-editorial opsz-label text-[19px] text-[#1c1815]">
+              Deliverables
+            </h2>
           </div>
-          <p className="text-xs text-slate-500">
-            Generated strictly from confirmed deliverables plus flagged{' '}
-            <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">
+          <p className="text-xs font-light text-[#54493f]">
+            Confirmed items and{' '}
+            <code className="border border-[#1c1815]/15 bg-[#f3ecdf] px-1 py-0.5 text-[11px]">
               [To be confirmed]
             </code>{' '}
-            verification items.
+            checks.
           </p>
         </div>
 
-        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600">
+        <span className="border border-[#1c1815]/15 bg-[#faf6ef] px-2.5 py-1 font-mono text-xs font-medium text-[#54493f]">
           {completedCount}/{items.length} checked
         </span>
       </div>
 
       {/* Add custom deliverable */}
-      <form onSubmit={handleAdd} className="flex gap-2">
+      <form onSubmit={handleAdd} className="flex items-end gap-3">
         <input
           type="text"
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
           placeholder="Add a custom deliverable or verification item..."
-          className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+          className="underline-input flex-1"
         />
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-700"
+          className="inline-flex items-center gap-1.5 rounded-md bg-[#1c1815] px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#faf6ef] transition-colors hover:bg-[#115e59] focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:outline-none"
         >
           <Plus className="h-3.5 w-3.5" />
-          Add Item
+          Add
         </button>
       </form>
 
       {/* Checklist items */}
-      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div className="divide-y divide-[#1c1815]/10 overflow-hidden rounded-xl border border-[#1c1815]/15 bg-[#faf6ef]">
         {items.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">
+          <div className="p-6 text-center text-xs text-[#54493f]">
             No deliverables extracted yet. Paste a client request or add custom items above.
           </div>
         ) : (
@@ -83,18 +84,18 @@ export function DeliverablesChecklist({
             return (
               <div
                 key={item.id}
-                className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50/70"
+                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[#f3ecdf]/50"
               >
                 <button
                   type="button"
                   onClick={() => onToggleItem(item.id)}
-                  className="shrink-0 text-slate-500 hover:text-slate-900"
+                  className="sg-pill shrink-0 cursor-pointer text-[#54493f] hover:text-[#1c1815]"
                   aria-label={item.checked ? 'Uncheck item' : 'Check item'}
                 >
                   {item.checked ? (
-                    <CheckSquare className="h-4.5 w-4.5 text-emerald-600" />
+                    <CheckSquare className="h-4.5 w-4.5 text-emerald-700" />
                   ) : (
-                    <Square className="h-4.5 w-4.5 text-slate-400" />
+                    <Square className="h-4.5 w-4.5 text-[#54493f]/60" />
                   )}
                 </button>
 
@@ -103,28 +104,32 @@ export function DeliverablesChecklist({
                     type="text"
                     value={item.label}
                     onChange={(e) => onUpdateLabel(item.id, e.target.value)}
-                    className={`w-full rounded bg-transparent px-1.5 py-0.5 text-sm focus:bg-white focus:ring-1 focus:ring-slate-300 focus:outline-none ${
+                    className={`w-full bg-transparent px-1.5 py-0.5 text-sm focus:bg-white focus:ring-1 focus:ring-[#0f766e] focus:outline-none ${
                       item.checked
-                        ? 'text-slate-400 line-through'
+                        ? 'text-[#54493f]/50 line-through'
                         : isTbc
-                        ? 'font-medium text-amber-900'
-                        : 'text-slate-800'
+                        ? 'font-medium text-[#7b2d3b]'
+                        : 'text-[#1c1815]'
                     }`}
                   />
                   {item.quote && (
-                    <p className="px-1.5 text-[11px] text-slate-400">
+                    <button
+                      type="button"
+                      onClick={() => onSelectQuote?.(item.quote)}
+                      className="cursor-pointer px-1.5 text-left text-[11px] text-[#54493f] hover:text-[#0f766e] hover:underline focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:outline-none"
+                    >
                       Source: &ldquo;{item.quote}&rdquo;
-                    </p>
+                    </button>
                   )}
                 </div>
 
                 <span
-                  className={`hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase sm:inline-block ${
+                  className={`hidden shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider sm:inline-block ${
                     isTbc
-                      ? 'border border-amber-200 bg-amber-50 text-amber-800'
+                      ? 'border-[#7b2d3b]/30 bg-[#7b2d3b]/5 text-[#5e1f2b]'
                       : item.status === 'custom'
-                      ? 'border border-slate-200 bg-slate-100 text-slate-600'
-                      : 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                      ? 'border-[#1c1815]/15 bg-[#f3ecdf] text-[#54493f]'
+                      : 'border-emerald-700/25 bg-emerald-50/75 text-emerald-950'
                   }`}
                 >
                   {isTbc ? 'Verify' : item.status === 'custom' ? 'Custom' : 'Confirmed'}
@@ -133,7 +138,7 @@ export function DeliverablesChecklist({
                 <button
                   type="button"
                   onClick={() => onDeleteItem(item.id)}
-                  className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-[#54493f]/70 hover:bg-[#f3ecdf] hover:text-[#7b2d3b] focus-visible:ring-2 focus-visible:ring-[#7b2d3b] focus-visible:outline-none"
                   aria-label="Delete item"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

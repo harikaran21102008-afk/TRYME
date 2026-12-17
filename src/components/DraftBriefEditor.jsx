@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   RotateCcw,
   FileText,
@@ -5,6 +6,7 @@ import {
   FileDown,
   Download,
   Printer,
+  Check,
 } from 'lucide-react';
 
 const BRIEF_SECTIONS = [
@@ -14,8 +16,8 @@ const BRIEF_SECTIONS = [
   { key: 'timeline', label: 'Timeline & Milestones', rows: 2 },
   { key: 'contentOwnership', label: 'Content & Asset Responsibilities', rows: 2 },
   { key: 'budgetConstraints', label: 'Budget & Constraints', rows: 2 },
-  { key: 'acceptanceCriteria', label: 'Acceptance Criteria', rows: 2 },
-  { key: 'outOfScope', label: 'Explicitly Out of Scope', rows: 2 },
+  { key: 'acceptanceCriteria', label: 'Launch & Sign-off', rows: 2 },
+  { key: 'outOfScope', label: 'Not Included', rows: 2 },
 ];
 
 export function DraftBriefEditor({
@@ -29,20 +31,27 @@ export function DraftBriefEditor({
   onPrintBrief,
 }) {
   const hasAnyEdits = Object.keys(editedSections).length > 0;
+  const [copiedMd, setCopiedMd] = useState(false);
+
+  const handleCopyMd = async () => {
+    await onCopyMarkdown();
+    setCopiedMd(true);
+    setTimeout(() => setCopiedMd(false), 1800);
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-slate-600" />
-            <h3 className="text-sm font-semibold text-slate-900">
-              Editable Zero-Assumption Draft Brief
-            </h3>
+            <FileText className="h-4 w-4 text-[#0f766e]" />
+            <h2 className="font-editorial opsz-label text-[19px] text-[#1c1815]">
+              Project Summary
+            </h2>
           </div>
-          <p className="text-xs text-slate-500">
-            Populated strictly from confirmed findings. Unresolved fields display{' '}
-            <span className="font-semibold text-rose-700">To be confirmed</span>. Edit any section inline.
+          <p className="text-xs font-light text-[#54493f]">
+            Missing fields display{' '}
+            <span className="font-semibold text-[#7b2d3b]">To be confirmed</span>.
           </p>
         </div>
 
@@ -51,7 +60,7 @@ export function DraftBriefEditor({
             <button
               type="button"
               onClick={onResetAllSections}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#1c1815]/20 bg-[#faf6ef] px-2.5 py-1 text-xs font-medium text-[#54493f] hover:border-[#0f766e] hover:text-[#1c1815]"
             >
               <RotateCcw className="h-3 w-3" />
               Revert Edits
@@ -59,16 +68,25 @@ export function DraftBriefEditor({
           )}
           <button
             type="button"
-            onClick={onCopyMarkdown}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+            onClick={handleCopyMd}
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#1c1815]/20 bg-[#faf6ef] px-2.5 py-1 text-xs font-medium text-[#1c1815] hover:border-[#0f766e] hover:text-[#0f766e] focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:outline-none"
           >
-            <FileDown className="h-3.5 w-3.5" />
-            Copy .md
+            {copiedMd ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-700" />
+                Copied!
+              </>
+            ) : (
+              <>
+                <FileDown className="h-3.5 w-3.5" />
+                Copy .md
+              </>
+            )}
           </button>
           <button
             type="button"
             onClick={onDownloadMarkdown}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#1c1815]/20 bg-[#faf6ef] px-2.5 py-1 text-xs font-medium text-[#1c1815] hover:border-[#0f766e] hover:text-[#0f766e]"
           >
             <Download className="h-3.5 w-3.5" />
             Download
@@ -76,7 +94,7 @@ export function DraftBriefEditor({
           <button
             type="button"
             onClick={onPrintBrief}
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#1c1815] bg-[#1c1815] px-3 py-1 text-xs font-medium uppercase tracking-[0.14em] text-[#faf6ef] transition-colors hover:border-[#115e59] hover:bg-[#115e59] focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:outline-none"
           >
             <Printer className="h-3.5 w-3.5" />
             PDF
@@ -84,7 +102,10 @@ export function DraftBriefEditor({
         </div>
       </div>
 
-      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div className="rule" />
+
+      {/* Borderless Editorial Underline-Input Brief */}
+      <div className="space-y-7 rounded-xl border border-[#1c1815]/10 bg-[#faf6ef] p-5 shadow-[0_1px_2px_rgba(28,24,21,0.03)] sm:p-6">
         {BRIEF_SECTIONS.map((section) => {
           const isEdited = Object.prototype.hasOwnProperty.call(
             editedSections,
@@ -96,22 +117,22 @@ export function DraftBriefEditor({
           const isTbc = value.trim() === 'To be confirmed';
 
           return (
-            <div key={section.key} className="p-4">
+            <div key={section.key}>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <label
                     htmlFor={`brief-${section.key}`}
-                    className="text-xs font-semibold uppercase tracking-wider text-slate-700"
+                    className="ed-label mb-0!"
                   >
                     {section.label}
                   </label>
                   {isTbc && (
-                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                    <span className="rounded-md border border-[#7b2d3b]/35 bg-[#7b2d3b]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#5e1f2b]">
                       To be confirmed
                     </span>
                   )}
                   {isEdited && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[#1c1815]/15 bg-[#f3ecdf] px-2 py-0.5 text-[10px] font-medium text-[#54493f]">
                       <PencilLine className="h-2.5 w-2.5" />
                       Edited
                     </span>
@@ -122,7 +143,7 @@ export function DraftBriefEditor({
                   <button
                     type="button"
                     onClick={() => onResetSection(section.key)}
-                    className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
+                    className="text-[11px] font-medium text-[#0f766e] hover:underline"
                   >
                     Reset
                   </button>
@@ -131,13 +152,18 @@ export function DraftBriefEditor({
 
               <textarea
                 id={`brief-${section.key}`}
-                rows={section.rows}
+                rows={Math.min(
+                  8,
+                  Math.max(
+                    section.rows,
+                    value.split('\n').length,
+                    Math.ceil(value.length / 72)
+                  )
+                )}
                 value={value}
                 onChange={(e) => onEditSection(section.key, e.target.value)}
-                className={`w-full resize-y rounded-lg border px-3 py-2 text-sm leading-relaxed transition-colors focus:border-slate-400 focus:bg-white focus:outline-none ${
-                  isTbc
-                    ? 'border-rose-200/80 bg-rose-50/30 font-medium text-rose-800'
-                    : 'border-slate-200 bg-slate-50/50 text-slate-800'
+                className={`underline-input resize-y leading-relaxed ${
+                  isTbc ? 'font-medium! text-[#7b2d3b]!' : ''
                 }`}
               />
             </div>

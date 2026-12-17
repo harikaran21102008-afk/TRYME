@@ -8,21 +8,27 @@ ScopeGuard turns unstructured, vague client messages (emails, Slack threads, or 
 
 - **Deterministic Source Inspector:** Highlights confirmed deliverables, integrations, constraints, and vague/unclear buzzwords with exact substring citations (`text.slice(start, end)`) and negation detection (`Out of Scope`).
 - **6-Pillar Scope Audit:** Evaluates requests across *Scope & Deliverables*, *Features & Functionality*, *Timeline & Deadlines*, *Content & Assets Ownership*, *Budget & Constraints*, and *Definition of Done / Acceptance*.
-- **Interactive Draft Brief & Checklist:** Auto-generates an editable project brief, deliverables checklist, and targeted client clarification questions.
-- **Custom Keyword Rules:** Configure domain-specific confirmed and unclear keyword rules mapped to pillars.
-- **Persistence & Sharing:** Runs standalone in the browser via `localStorage`, locally via Express (`server/index.js`), on Vercel (`api/index.js`), or on **Cloudflare Workers with Static Assets** (`worker/index.js`, with optional Workers KV persistence via `SCOPEGUARD_KV`) for saved audit history and shareable `?brief=<id>` links.
-- **Export & Print:** Export briefs to Markdown, copy client clarification questions, or print a formatted brief view.
+- **Interactive Project Summary & Questions:** Auto-generates an editable project summary, deliverables checklist, and prioritized follow-up questions. Clients opening a shared `?brief=<id>` link can answer questions inline and save or copy their replies.
+- **Shared Rule Engine (JS & Rust):** Both the client/Node analyzer and the Rust Axum server compile from one shared rule specification (`src/data/rules.json`).
+- **Persistence & Sharing:** Runs standalone in the browser via `localStorage`, locally via Rust Axum (`rust/`) or Express (`server/index.js`), on Vercel (`api/index.js`), or on **Cloudflare Workers with Static Assets** (`worker/index.js`, with optional Workers KV persistence via `SCOPEGUARD_KV`).
+- **Export & Print:** Export briefs to Markdown, copy answers or follow-up questions, or print a formatted brief view.
 
 ## Tech Stack
 
 - **Frontend:** React 19, Vite 6, Tailwind CSS v4, Lucide React
-- **Backend / Edge:** Express 5 (`server/index.js`, `api/index.js`, `vercel.json`) & Cloudflare Workers with Static Assets (`worker/index.js`, `wrangler.jsonc`)
-- **Testing:** Vitest
+- **Backend / Edge:** Rust Axum (`rust/`), Express 5 (`server/index.js`, `api/index.js`, `vercel.json`), & Cloudflare Workers with Static Assets (`worker/index.js`, `wrangler.jsonc`)
+- **Testing:** Vitest & Cargo (`cargo test`)
 
 ## Project Structure
 
 ```text
 ├── api/index.js                # Vercel serverless Express entry point
+├── rust/
+│   ├── Cargo.toml              # Rust Axum server & analyzer crate
+│   └── src/
+│       ├── main.rs             # Axum API routes, static SPA serving & integration tests
+│       ├── analyzer.rs         # Rust port powered by shared src/data/rules.json
+│       └── store.rs            # Mutex-guarded JSON file persistence
 ├── server/
 │   ├── apiCore.js              # Shared runtime-agnostic API router
 │   ├── index.js                # Express API routes & local server
@@ -34,8 +40,10 @@ ScopeGuard turns unstructured, vague client messages (emails, Slack threads, or 
 │   ├── store.js                # Workers KV + memory fallback store
 │   └── worker.test.js          # Cloudflare Worker unit tests
 ├── src/
-│   ├── components/             # UI components (auditor, editor, landing page, etc.)
-│   ├── data/samples.js         # Built-in sample client requests
+│   ├── components/             # UI components (auditor, summary editor, shared brief, etc.)
+│   ├── data/
+│   │   ├── rules.json          # Single source of truth for pillars & regex rules (JS + Rust)
+│   │   └── samples.js          # Built-in sample client requests
 │   ├── hooks/useLocalStorage.js
 │   ├── utils/
 │   │   ├── briefAnalyzer.js    # Deterministic NLP/rule-based analyzer
@@ -84,6 +92,20 @@ npm test
 npm run build
 ```
 
+### Run with Rust (`Axum`) Server
+
+Build and test the Rust server (serves both `dist/` and `/api/*` on port `5173` by default):
+
+```bash
+cd rust
+cargo test
+cargo build --release
+cd ..
+./rust/target/x86_64-pc-windows-gnullvm/release/scopeguard-server.exe
+```
+
+Optional environment variables: `PORT` (default `5173`), `SCOPEGUARD_DB_PATH` (default `server/data/db.json`), `SCOPEGUARD_DIST_DIR` (default `dist`).
+
 ## Deploy to Cloudflare Workers
 
 ScopeGuard is configured in `wrangler.jsonc` for **Cloudflare Workers with Static Assets** (`dist/` served via `ASSETS` with SPA routing, and `/api/*` handled by `worker/index.js`).
@@ -122,6 +144,7 @@ Without a KV binding, the Worker uses isolate memory (while the browser also per
 | `GET` | `/api/history` | List saved audit snapshots |
 | `GET` | `/api/history/:id` | Retrieve a saved brief and re-run analysis |
 | `POST` | `/api/history` | Save an audit snapshot |
+| `PATCH` | `/api/history/:id` | Persist client answers, edits, or checklist updates |
 | `DELETE` | `/api/history/:id` | Delete a saved snapshot |
 | `GET` | `/api/rules` | Get custom keyword rules |
 | `PUT` | `/api/rules` | Update custom keyword rules |

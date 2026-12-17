@@ -6,7 +6,7 @@ const fallbackMemoryDb = createDefaultDb();
 
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
@@ -38,10 +38,45 @@ async function parseJsonBody(request) {
   }
 }
 
+const PRIMARY_HOST = 'scopeguard.app';
+
+function isPreviewHost(hostname) {
+  return (
+    hostname.endsWith('.workers.dev') ||
+    hostname.endsWith('.pages.dev') ||
+    hostname.endsWith('.vercel.app') ||
+    hostname.endsWith('.netlify.app')
+  );
+}
+
+function withRobotsHeader(response, hostname, pathname) {
+  if (!pathname.startsWith('/api') && !isPreviewHost(hostname)) {
+    return response;
+  }
+  const headers = new Headers(response.headers);
+  headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export function createWorkerHandler(memoryDb = fallbackMemoryDb) {
   return {
     async fetch(request, env = {}) {
       const url = new URL(request.url);
+      const hostname = url.hostname.toLowerCase();
+
+      if (
+        hostname === `www.${PRIMARY_HOST}` ||
+        (hostname === PRIMARY_HOST && url.protocol === 'http:')
+      ) {
+        const canonical = new URL(request.url);
+        canonical.hostname = PRIMARY_HOST;
+        canonical.protocol = 'https:';
+        return Response.redirect(canonical.toString(), 301);
+      }
 
       if (url.pathname.startsWith('/api')) {
         if (request.method.toUpperCase() === 'OPTIONS') {
@@ -50,7 +85,11 @@ export function createWorkerHandler(memoryDb = fallbackMemoryDb) {
 
         const parsed = await parseJsonBody(request);
         if (!parsed.ok) {
-          return jsonResponse({ error: 'Invalid JSON request body' }, 400);
+          return withRobotsHeader(
+            jsonResponse({ error: 'Invalid JSON request body' }, 400),
+            hostname,
+            url.pathname
+          );
         }
 
         const store = createWorkerStore(env, memoryDb);
@@ -64,11 +103,16 @@ export function createWorkerHandler(memoryDb = fallbackMemoryDb) {
           uptimeSec: Math.round((Date.now() - WORKER_STARTED_AT) / 1000),
         });
 
-        return jsonResponse(result.body, result.status);
+        return withRobotsHeader(
+          jsonResponse(result.body, result.status),
+          hostname,
+          url.pathname
+        );
       }
 
       if (env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
-        return env.ASSETS.fetch(request);
+        const assetRes = await env.ASSETS.fetch(request);
+        return withRobotsHeader(assetRes, hostname, url.pathname);
       }
 
       return new Response('Not Found', { status: 404 });

@@ -3,6 +3,8 @@ node_modules/
 
 # Build output
 dist/
+rust/target/
+rust/.cargo/
 
 # Environment & local deployment files
 .env

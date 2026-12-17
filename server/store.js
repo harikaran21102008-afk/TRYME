@@ -48,8 +48,17 @@ export async function readDb(dbPath = DEFAULT_DB_PATH) {
   }
 }
 
+const writeQueues = new Map();
+
 export async function writeDb(data, dbPath = DEFAULT_DB_PATH) {
   const targetPath = resolveDbPath(dbPath);
-  await fs.mkdir(path.dirname(targetPath), { recursive: true });
-  await fs.writeFile(targetPath, JSON.stringify(data, null, 2), 'utf-8');
+  const prev = writeQueues.get(targetPath) || Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(async () => {
+      await fs.mkdir(path.dirname(targetPath), { recursive: true });
+      await fs.writeFile(targetPath, JSON.stringify(data, null, 2), 'utf-8');
+    });
+  writeQueues.set(targetPath, next);
+  return next;
 }

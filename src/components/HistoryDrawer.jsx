@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   History,
   X,
@@ -24,14 +24,41 @@ export function HistoryDrawer({
   const [titleInput, setTitleInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [riskFilter, setRiskFilter] = useState('All');
+  const panelRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevFocus = document.activeElement;
+    const panel = panelRef.current;
+    const focusables = panel?.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    focusables?.[0]?.focus();
+
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && focusables && focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   const filteredItems = useMemo(() => {
@@ -63,27 +90,28 @@ export function HistoryDrawer({
       aria-modal="true"
       aria-label="Saved Briefs History"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/30 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#1c1815]/35 backdrop-blur-[1px]"
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
-        className="animate-slide-in-right flex h-full w-full max-w-md flex-col border-l border-indigo-100 bg-white shadow-xl"
+        className="animate-slide-in-right flex h-full w-full max-w-md flex-col border-l border-[#1c1815]/15 bg-[#faf6ef] shadow-xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#1c1815]/10 px-5 py-4">
           <div className="flex items-center gap-2">
-            <History className="h-4.5 w-4.5 text-indigo-600" />
-            <h2 className="text-sm font-bold text-slate-900">
+            <History className="h-4.5 w-4.5 text-[#0f766e]" />
+            <h2 className="font-editorial opsz-label text-[18px] text-[#1c1815]">
               Saved Briefs History
             </h2>
-            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+            <span className="rounded-md border border-[#1c1815]/15 bg-[#f3ecdf] px-2 py-0.5 font-mono text-[11px] text-[#54493f]">
               {historyItems.length}
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-[#54493f] hover:bg-[#f3ecdf] hover:text-[#1c1815] focus-visible:ring-2 focus-visible:ring-[#7b2d3b] focus-visible:outline-none"
             aria-label="Close history drawer"
           >
             <X className="h-4 w-4" />
@@ -93,25 +121,29 @@ export function HistoryDrawer({
         {/* Save current brief */}
         <form
           onSubmit={handleSave}
-          className="border-b border-slate-100 bg-indigo-50/30 p-4"
+          className="border-b border-[#1c1815]/10 bg-[#f3ecdf]/60 p-4"
         >
-          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+          <label
+            htmlFor="history-title-input"
+            className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-[#0f766e]"
+          >
             {backendOnline
               ? 'Save current audit to live backend'
               : 'Save current audit to browser storage'}
           </label>
-          <div className="flex gap-2">
+          <div className="flex items-end gap-2">
             <input
+              id="history-title-input"
               type="text"
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
               placeholder="e.g., Wellness Studio V1"
-              className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none"
+              className="underline-input flex-1"
             />
             <button
               type="submit"
               disabled={!canSave}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1c1815] px-3.5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#faf6ef] hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <BookmarkPlus className="h-3.5 w-3.5" />
               Save
@@ -121,15 +153,16 @@ export function HistoryDrawer({
 
         {/* Search & Risk Filter */}
         {historyItems.length > 0 && (
-          <div className="space-y-2 border-b border-slate-100 px-4 py-3">
+          <div className="space-y-2.5 border-b border-[#1c1815]/10 px-4 py-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1.5 left-0 h-3.5 w-3.5 text-[#54493f]" />
               <input
                 type="text"
+                aria-label="Search saved briefs"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search saved briefs..."
-                className="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-1.5 pr-3 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                className="underline-input pl-5!"
               />
             </div>
 
@@ -139,10 +172,10 @@ export function HistoryDrawer({
                   key={level}
                   type="button"
                   onClick={() => setRiskFilter(level)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     riskFilter === level
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                      ? 'bg-[#1c1815] text-[#faf6ef]'
+                      : 'bg-[#f3ecdf] text-[#54493f] hover:text-[#1c1815]'
                   }`}
                 >
                   {level}
@@ -155,7 +188,7 @@ export function HistoryDrawer({
         {/* Saved list */}
         <div className="flex-1 overflow-y-auto p-4">
           {filteredItems.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+            <div className="rounded-xl border border-dashed border-[#1c1815]/20 p-8 text-center text-xs text-[#54493f]">
               {historyItems.length === 0
                 ? 'No saved briefs yet. Save an audit above to revisit or share it anytime.'
                 : 'No saved briefs match your current search or risk filter.'}
@@ -165,19 +198,19 @@ export function HistoryDrawer({
               {filteredItems.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs transition-colors hover:border-indigo-200"
+                  className="rounded-xl border border-[#1c1815]/15 bg-[#faf6ef] p-3.5 shadow-[0_1px_2px_rgba(28,24,21,0.03)] transition-colors hover:border-[#7b2d3b]/40"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-semibold text-slate-900">
+                      <h3 className="font-editorial opsz-label truncate text-[16px] text-[#1c1815]">
                         {item.title}
                       </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#54493f]">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3 w-3" />
                           {new Date(item.savedAt).toLocaleString()}
                         </span>
-                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-indigo-800">
+                        <span className="rounded-md border border-[#1c1815]/15 bg-[#f3ecdf] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#1c1815]">
                           Clarity {item.clarityScore}/100
                         </span>
                       </div>
@@ -189,7 +222,7 @@ export function HistoryDrawer({
                           type="button"
                           onClick={() => onShareItem(item)}
                           title="Copy shareable brief link"
-                          className="rounded p-1 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                          className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-[#54493f] hover:bg-[#f3ecdf] hover:text-[#7b2d3b] focus-visible:ring-2 focus-visible:ring-[#7b2d3b] focus-visible:outline-none"
                           aria-label="Share brief link"
                         >
                           <Share2 className="h-3.5 w-3.5" />
@@ -198,7 +231,7 @@ export function HistoryDrawer({
                       <button
                         type="button"
                         onClick={() => onDeleteItem(item.id)}
-                        className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-[#54493f] hover:bg-[#f3ecdf] hover:text-[#7b2d3b] focus-visible:ring-2 focus-visible:ring-[#7b2d3b] focus-visible:outline-none"
                         aria-label="Delete saved brief"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -206,14 +239,14 @@ export function HistoryDrawer({
                     </div>
                   </div>
 
-                  <p className="mt-2 line-clamp-2 text-xs text-slate-600">
+                  <p className="mt-2 line-clamp-2 text-xs font-light text-[#54493f]">
                     {item.rawText}
                   </p>
 
                   <button
                     type="button"
                     onClick={() => onLoadItem(item)}
-                    className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-800"
+                    className="link-quiet mt-2.5 text-xs font-medium uppercase tracking-[0.14em] text-[#0f766e]"
                   >
                     Load into Workspace
                     <ArrowUpRight className="h-3.5 w-3.5" />

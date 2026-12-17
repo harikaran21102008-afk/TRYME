@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#faf6ef" />
+  <rect x="36" y="36" width="1128" height="558" stroke="#1c1815" stroke-opacity="0.14" stroke-width="1.5" />
+
+  <!-- Top left logo mark -->
+  <g transform="translate(88, 88) scale(2)">
+    <path d="M13 5H6V27H13" stroke="#1c1815" stroke-width="2.4" stroke-linecap="square" />
+    <path d="M19 5H26V27H19" stroke="#1c1815" stroke-width="2.4" stroke-linecap="square" />
+    <path d="M11.5 16.5L14.8 19.8L21 12.5" stroke="#0f766e" stroke-width="2.6" stroke-linecap="square" />
+  </g>
+  <text x="172" y="132" font-family="Georgia, serif" font-size="38" fill="#1c1815" letter-spacing="-0.8">
+    ScopeGuard
+  </text>
+
+  <!-- Hairline -->
+  <line x1="88" y1="190" x2="1112" y2="190" stroke="#1c1815" stroke-opacity="0.14" stroke-width="1" />
+
+  <!-- Editorial Headline -->
+  <text x="88" y="302" font-family="Georgia, serif" font-size="68" fill="#1c1815" letter-spacing="-1.6">
+    Briefs that read like a
+  </text>
+  <text x="742" y="302" font-family="Georgia, serif" font-style="italic" font-size="68" fill="#0f766e" letter-spacing="-1.6">
+    letter,
+  </text>
+  <text x="88" y="380" font-family="Georgia, serif" font-size="68" fill="#1c1815" letter-spacing="-1.6">
+    not a guess.
+  </text>
+
+  <text x="88" y="446" font-family="system-ui, -apple-system, sans-serif" font-size="24" fill="#54493f">
+    Zero-assumption project brief &amp; 6-pillar scope auditor.
+  </text>
+
+  <!-- Bottom metadata strip -->
+  <line x1="88" y1="504" x2="1112" y2="504" stroke="#1c1815" stroke-opacity="0.14" stroke-width="1" />
+  <text x="88" y="544" font-family="monospace" font-size="16" fill="#0f766e" letter-spacing="2">
+    06 PILLARS • VERBATIM QUOTES • TO BE CONFIRMED FLAGS
+  </text>
+</svg>

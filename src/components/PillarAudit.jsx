@@ -1,75 +1,100 @@
 import { CheckCircle2, AlertTriangle, HelpCircle, Quote } from 'lucide-react';
 
+const PILLAR_DISPLAY_TITLES = {
+  acceptance: 'Launch & Sign-off',
+};
+
 const STATUS_STYLES = {
   CONFIRMED: {
-    badge: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    badge: 'border-emerald-700/25 bg-emerald-50/80 text-emerald-950',
     icon: CheckCircle2,
-    iconColor: 'text-emerald-600',
+    iconColor: 'text-emerald-700',
   },
   UNCLEAR: {
-    badge: 'border-amber-200 bg-amber-50 text-amber-800',
+    badge: 'border-amber-700/25 bg-amber-50/80 text-amber-950',
     icon: AlertTriangle,
-    iconColor: 'text-amber-600',
+    iconColor: 'text-amber-700',
   },
   MISSING: {
-    badge: 'border-rose-200 bg-rose-50 text-rose-700',
+    badge: 'border-[#7b2d3b]/30 bg-[#7b2d3b]/5 text-[#5e1f2b]',
     icon: HelpCircle,
-    iconColor: 'text-rose-500',
+    iconColor: 'text-[#7b2d3b]',
   },
 };
 
-export function PillarAudit({ pillarAudit, onSelectSpan }) {
+export function PillarAudit({
+  pillarAudit,
+  onSelectSpan,
+  isEmpty,
+  focusedPillarId,
+}) {
+  if (isEmpty) {
+    return (
+      <div className="rounded-xl border border-dashed border-[#1c1815]/20 bg-[#faf6ef] p-8 text-center">
+        <h2 className="font-editorial opsz-label text-[19px] text-[#1c1815]">
+          Scope Check
+        </h2>
+        <p className="mt-1.5 text-xs text-[#54493f]">
+          Paste a client email, Slack thread, or brief on the left to audit Scope, Features, Timeline, Content, Budget, and Sign-off.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900">
-            6-Pillar Requirement Audit
-          </h3>
-          <p className="text-xs text-slate-500">
-            Click any cited quote pill to inspect its full rationale in the source panel.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <div>
+        <h2 className="font-editorial opsz-label text-[19px] text-[#1c1815]">
+          Scope Check
+        </h2>
+        <p className="text-xs font-light text-[#54493f]">
+          Select a quote to highlight.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
         {pillarAudit.map((pillar, idx) => {
           const style = STATUS_STYLES[pillar.status] || STATUS_STYLES.MISSING;
           const StatusIcon = style.icon;
           const confCount = pillar.confirmed.length;
           const unclearCount = pillar.unclear.length;
 
+          const isFocused = focusedPillarId === pillar.id;
+
           return (
             <div
               key={pillar.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm"
+              id={`pillar-${pillar.id}`}
+              className={`flex flex-col justify-between rounded-xl border bg-[#faf6ef] p-4 shadow-[0_1px_2px_rgba(28,24,21,0.04)] transition-colors duration-200 ${
+                isFocused
+                  ? 'border-[#0f766e] ring-2 ring-[#0f766e]/25'
+                  : 'border-[#1c1815]/15 hover:border-[#0f766e]/40'
+              }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-50 font-mono text-[11px] font-semibold text-indigo-700">
-                      {idx + 1}
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="font-editorial opsz-label text-[15px] italic text-[#0f766e]"
+                    >
+                      {`0${idx + 1}`}
                     </span>
-                    <h4 className="text-sm font-semibold text-slate-900">
-                      {pillar.title}
-                    </h4>
+                    <h3 className="font-editorial opsz-label text-[16px] text-[#1c1815]">
+                      {PILLAR_DISPLAY_TITLES[pillar.id] || pillar.title}
+                    </h3>
                   </div>
                   <span
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide ${style.badge}`}
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider ${style.badge}`}
                   >
                     <StatusIcon className={`h-3 w-3 ${style.iconColor}`} />
                     {pillar.status}
                   </span>
                 </div>
 
-                <p className="mt-1 text-xs text-slate-500">
-                  {pillar.description}
-                </p>
-
-                {/* Compact Citation Chips */}
-                <div className="mt-2.5">
+                <div className="mt-3">
                   {pillar.findings.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-rose-200 bg-rose-50/40 px-2.5 py-1.5 text-xs text-rose-700">
+                    <div className="rounded-md border border-dashed border-[#7b2d3b]/30 bg-[#7b2d3b]/5 px-2.5 py-1.5 text-xs text-[#5e1f2b]">
                       Not stated &mdash; marked{' '}
                       <span className="font-semibold">To be confirmed</span>
                     </div>
@@ -83,15 +108,15 @@ export function PillarAudit({ pillarAudit, onSelectSpan }) {
                             type="button"
                             onClick={() => onSelectSpan(finding.id)}
                             title={finding.explanation}
-                            className={`inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-left text-xs transition-colors ${
+                            className={`sg-pill inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-left text-xs ${
                               isConf
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/80'
-                                : 'border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100/80'
+                                ? 'border-emerald-700/25 bg-emerald-50/75 text-emerald-950 hover:bg-emerald-100/80'
+                                : 'border-amber-700/25 bg-amber-50/75 text-amber-950 hover:bg-amber-100/80'
                             }`}
                           >
                             <Quote
                               className={`h-3 w-3 shrink-0 ${
-                                isConf ? 'text-emerald-600' : 'text-amber-600'
+                                isConf ? 'text-emerald-700' : 'text-amber-700'
                               }`}
                             />
                             <span className="truncate font-medium">
@@ -106,14 +131,14 @@ export function PillarAudit({ pillarAudit, onSelectSpan }) {
               </div>
 
               {pillar.findings.length > 0 && (
-                <div className="mt-2.5 flex items-center gap-3 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+                <div className="mt-3 flex items-center gap-3 border-t border-[#1c1815]/10 pt-2 text-[11px] text-[#54493f]">
                   {confCount > 0 && (
-                    <span className="font-medium text-emerald-700">
+                    <span className="font-medium text-emerald-900">
                       {confCount} confirmed
                     </span>
                   )}
                   {unclearCount > 0 && (
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-900">
                       {unclearCount} unclear
                     </span>
                   )}

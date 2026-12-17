@@ -1,0 +1,14 @@
+# ScopeGuard
+
+> Turn raw client messages into quote-backed project briefs and prioritized follow-up questions before kickoff.
+
+## Core Pages
+- [Home](https://scopeguard.app/): Overview of ScopeGuard's deterministic brief inspection and live sample highlight preview.
+- [Features](https://scopeguard.app/features): Six-pillar audit framework (Scope & Deliverables, Features & Functionality, Timeline & Deadlines, Content & Assets Ownership, Budget & Constraints, Launch & Sign-off), custom keyword rules, and shareable client Q&A links.
+- [Samples](https://scopeguard.app/samples): Real client emails and Slack threads audited for confirmed deliverables and unclear buzzwords.
+- [How It Works](https://scopeguard.app/how-it-works): Three-step deterministic brief workflow and FAQ.
+- [Workspace](https://scopeguard.app/workspace): Interactive client brief auditor, project summary editor, deliverables checklist, and follow-up question generator.
+
+## Key Principles
+- Every confirmed deliverable and unclear phrase is anchored to an exact substring in the client's original text.
+- Unstated requirements are explicitly marked "To be confirmed" rather than guessed.

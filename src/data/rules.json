@@ -1,0 +1,235 @@
+{
+  "pillars": [
+    {
+      "id": "scope",
+      "title": "Scope & Deliverables",
+      "shortTitle": "Scope",
+      "description": "Concrete artifacts, page counts, and deliverable boundaries.",
+      "missingRisk": "High",
+      "missingQuestion": "What exact deliverables and page/screen counts are included in this phase (e.g., specific pages, components, or platforms)?"
+    },
+    {
+      "id": "features",
+      "title": "Features & Functionality",
+      "shortTitle": "Features",
+      "description": "Interactive capabilities, integrations, and user workflows.",
+      "missingRisk": "High",
+      "missingQuestion": "Which specific functional features, third-party integrations, and user workflows must work at launch?"
+    },
+    {
+      "id": "timeline",
+      "title": "Timeline & Deadlines",
+      "shortTitle": "Timeline",
+      "description": "Target launch date, milestones, and review windows.",
+      "missingRisk": "High",
+      "missingQuestion": "What is your target launch date, and are there any fixed external deadlines or intermediate review milestones?"
+    },
+    {
+      "id": "content",
+      "title": "Content & Assets Ownership",
+      "shortTitle": "Content",
+      "description": "Who provides copywriting, photography, branding, and designs.",
+      "missingRisk": "Medium",
+      "missingQuestion": "Who is responsible for providing final copy, photography/media, brand guidelines, and any existing design files?"
+    },
+    {
+      "id": "budget",
+      "title": "Budget & Constraints",
+      "shortTitle": "Budget",
+      "description": "Approved budget range, tech stack, and compliance constraints.",
+      "missingRisk": "High",
+      "missingQuestion": "What is the approved budget range, and are there required tech stack, hosting, or compliance constraints?"
+    },
+    {
+      "id": "acceptance",
+      "title": "Definition of Done / Acceptance",
+      "shortTitle": "Sign-off",
+      "description": "Testing, revision rounds, browser/device targets, and sign-off criteria.",
+      "missingRisk": "Medium",
+      "missingQuestion": "What are the acceptance criteria for sign-off (e.g., revision rounds, device/browser support, performance targets, handoff docs)?"
+    }
+  ],
+  "negationPattern": "\\b(?:no|not|don't\\s+need|do\\s+not\\s+need|won't\\s+need|without|exclude|excluding|skip)\\s+(?:a\\s+|an\\s+|the\\s+|any\\s+)?$",
+  "confirmedRules": [
+    {
+      "id": "explicit-count",
+      "pillar": "scope",
+      "priority": 95,
+      "pattern": "\\b\\d+\\s+(?:pages?|screens?|views?|templates?|sections?|sprints?|rounds?)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Explicit count: \"{match}\"",
+      "explanationTemplate": "Confirmed explicit quantity \"{match}\" stated directly in the request.",
+      "deliverableTemplate": "{match} (as specified)"
+    },
+    {
+      "id": "deliverable",
+      "pillar": "scope",
+      "priority": 90,
+      "pattern": "\\b(?:e-?commerce\\s+store\\s+redesign|website\\s+redesign|web\\s+app(?:lication)?|mobile\\s+app(?:lication)?|landing\\s+page|admin\\s+panel|client\\s+portal|dashboard|marketing\\s+site|portfolio\\s+site|blog|CMS)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Deliverable: {match}",
+      "explanationTemplate": "Confirmed deliverable \"{match}\" explicitly requested.",
+      "deliverableTemplate": "{matchCap}"
+    },
+    {
+      "id": "named-page",
+      "pillar": "scope",
+      "priority": 88,
+      "pattern": "\\b(?:Home|About(?:\\s+Us)?|Services|Contact(?:\\s+Us)?|Shop|Store|Product\\s+Details?|Cart|Checkout|Pricing|FAQ|Blog|Portfolio|Case\\s+Studies|Login|Signup)\\b(?=\\s*(?:,|and\\b|or\\b|so\\b|for\\b|page|view|\\.|;|$))",
+      "caseInsensitive": false,
+      "labelTemplate": "Named page: {match}",
+      "explanationTemplate": "Confirmed named page/section \"{match}\" listed in the request.",
+      "deliverableTemplate": "{match} page"
+    },
+    {
+      "id": "feature",
+      "pillar": "features",
+      "priority": 92,
+      "pattern": "\\b(?:booking\\s+form|contact\\s+form|lead\\s+capture\\s+form|user\\s+(?:login|auth(?:entication)?|signup|registration)|payment\\s+(?:processing|integration)|product\\s+filtering(?:\\s+by\\s+[\\w\\s]+)?|subscription\\s+option(?:\\s+for\\s+[\\w\\s]+)?|recurring\\s+orders|search\\s+(?:and\\s+)?filter(?:ing)?|calendar\\s+sync|email\\s+notifications?|push\\s+notifications?|role-based\\s+access|analytics|multi-?language|API\\s+integration|CRM\\s+integration|OAuth|SSO|GA4|Google\\s+Analytics|HubSpot|Zapier|Stripe|PayPal|Shopify(?:\\s+Plus)?|WordPress|Webflow)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Feature: {match}",
+      "explanationTemplate": "Confirmed functional requirement \"{match}\" explicitly requested.",
+      "deliverableTemplate": "{matchCap} functionality"
+    },
+    {
+      "id": "timeline",
+      "pillar": "timeline",
+      "priority": 94,
+      "pattern": "\\b(?:by\\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|end\\s+of\\s+(?:the\\s+)?(?:week|month|year)|EOD|EOW|EOM|Q[1-4]|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*\\d{4})?)|(?:in|within)\\s+\\d+\\s+(?:days?|weeks?|months?)|before\\s+(?:the\\s+)?[\\w\\s]{2,25}?\\s+next\\s+(?:week|month)|next\\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday)|on\\s+\\d{4}-\\d{2}-\\d{2}|Q[1-4]\\s+\\d{4})\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Timeline: {match}",
+      "explanationTemplate": "Confirmed explicit timeframe or deadline \"{match}\".",
+      "deliverableTemplate": null
+    },
+    {
+      "id": "budget",
+      "pillar": "budget",
+      "priority": 96,
+      "pattern": "(?:[$£€]\\s?\\d{1,3}(?:,\\d{3})*(?:\\.\\d{2})?(?:k|K)?(?:\\s*\\/\\s*(?:hr|hour|mo|month))?|\\b\\d{1,3}(?:,\\d{3})*\\s?(?:USD|EUR|GBP|CAD|AUD)(?:\\s*\\/\\s*(?:hr|hour|mo|month))?|\\b\\d+\\s+hours?(?:\\s*\\/\\s*(?:week|month))?|\\bbudget\\s+(?:is|of)\\s+[$£€]?\\d[\\d,.kK]*(?:\\s*\\/\\s*(?:hr|hour|mo|month))?)",
+      "caseInsensitive": true,
+      "labelTemplate": "Budget: {match}",
+      "explanationTemplate": "Confirmed explicit budget or capacity figure \"{match}\".",
+      "deliverableTemplate": null
+    },
+    {
+      "id": "constraint",
+      "pillar": "budget",
+      "priority": 85,
+      "pattern": "\\b(?:WCAG\\s*(?:2\\.\\d\\s*)?AA|GDPR\\s+compliant|HIPAA\\s+compliant|hosted\\s+on\\s+[\\w.-]+|built\\s+(?:in|with|on)\\s+(?:React|Next\\.js|Webflow|WordPress|Shopify|Vue)|mobile-first)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Constraint: {match}",
+      "explanationTemplate": "Confirmed technical or compliance constraint \"{match}\".",
+      "deliverableTemplate": null
+    },
+    {
+      "id": "content-ownership",
+      "pillar": "content",
+      "priority": 91,
+      "pattern": "\\b(?:we(?:'ll|\\s+will)?\\s+(?:provide|supply|send)\\s+(?:the\\s+)?(?:copy|content|text|images|photos|photography|assets|logo|branding|designs?)|client\\s+(?:provides|supplies)\\s+[\\w\\s,]+|(?:we\\s+)?already\\s+have\\s+(?:Figma(?:\\s+designs?)?|a\\s+logo|brand\\s+guidelines|copy|photos)|need\\s+you\\s+to\\s+(?:write\\s+copy|create\\s+(?:a\\s+)?logo|source\\s+photos)|brand\\s+guidelines\\s+attached)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Asset ownership: {match}",
+      "explanationTemplate": "Confirmed content or asset responsibility \"{match}\".",
+      "deliverableTemplate": null
+    },
+    {
+      "id": "acceptance",
+      "pillar": "acceptance",
+      "priority": 97,
+      "pattern": "\\b(?:\\d+\\s+rounds?\\s+of\\s+revisions?|user\\s+acceptance\\s+testing|UAT|staging\\s+(?:review|sign-?off)|legal\\s+review|brand\\s+team\\s+approval|stakeholder\\s+sign-?off|Lighthouse\\s+score\\s*(?:>|>=|above|of)\\s*\\d+|handoff\\s+(?:documentation|session|training)|responsive\\s+on\\s+(?:mobile\\s+and\\s+desktop|desktop\\s+and\\s+mobile)|deployed\\s+to\\s+production)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Acceptance: {match}",
+      "explanationTemplate": "Confirmed acceptance or handoff criterion \"{match}\".",
+      "deliverableTemplate": null
+    }
+  ],
+  "unclearRules": [
+    {
+      "id": "open-decision",
+      "pillar": "features",
+      "priority": 98,
+      "risk": "High",
+      "pattern": "\\bhaven't\\s+decided\\s+on\\s+(?:the\\s+)?[\\w\\s-]+?(?:\\s+yet)?(?=[,.;]|$)",
+      "caseInsensitive": true,
+      "labelTemplate": "Open decision: \"{match}\"",
+      "explanationTemplate": "The client hasn't picked a direction here (\"{match}\")—this blocks technical setup and accurate pricing until settled.",
+      "questionTemplate": "You mentioned \"{match}\"—which provider or option are you leaning toward so we can scope the integration?"
+    },
+    {
+      "id": "deferred-ownership",
+      "pillar": "content",
+      "priority": 98,
+      "risk": "High",
+      "pattern": "\\b(?:we'll|we\\s+will)\\s+figure\\s+out\\s+[\\w\\s,&-]+?(?:\\s+later)?(?=[,.;]|$)",
+      "caseInsensitive": true,
+      "labelTemplate": "Deferred ownership: \"{match}\"",
+      "explanationTemplate": "Punted for later (\"{match}\")—waiting on copy and photos is the #1 reason launches slip.",
+      "questionTemplate": "About \"{match}\": who's writing the copy and supplying the photos, and when can we expect final assets?"
+    },
+    {
+      "id": "fuzzy-design",
+      "pillar": "scope",
+      "priority": 82,
+      "risk": "Medium",
+      "pattern": "\\b(?:modern|clean\\s+UI|clean|sleek|fresh|minimalist|stunning|professional|user-friendly|intuitive|nice|good-looking|pop|cutting-edge|world-class)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Fuzzy term '{match}'",
+      "explanationTemplate": "'{match}' means different things to everyone—without visual references or a design system, it's easy to miss the mark.",
+      "questionTemplate": "When you say \"{match}\", what does that look like to you? Can you share 2–3 sites whose look and feel you love?"
+    },
+    {
+      "id": "broad-reference",
+      "pillar": "scope",
+      "priority": 84,
+      "risk": "Medium",
+      "pattern": "\\b(?:similar\\s+to\\s+[\\w\\s]+?(?=[,.;!]|$)|something\\s+like\\s+[\\w\\s]+?(?=[,.;!]|$))",
+      "caseInsensitive": true,
+      "labelTemplate": "Broad reference: \"{match}\"",
+      "explanationTemplate": "A broad comparison (\"{match}\") doesn't tell us which exact layouts, features, or polish level you want to match.",
+      "questionTemplate": "You mentioned \"{match}\"—what specifically about those examples do you want us to borrow?"
+    },
+    {
+      "id": "unclear-urgency",
+      "pillar": "timeline",
+      "priority": 89,
+      "risk": "High",
+      "pattern": "\\b(?:ASAP|as\\s+soon\\s+as\\s+possible|quickly|fast|soon|urgent|rush|right\\s+away|shortly)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Unclear urgency '{match}'",
+      "explanationTemplate": "'{match}' signals urgency, but gives no actual launch date or deadline to plan sprints around.",
+      "questionTemplate": "You mentioned needing this \"{match}\"—do you have a hard launch date on the calendar?"
+    },
+    {
+      "id": "open-ended-scope",
+      "pillar": "scope",
+      "priority": 86,
+      "risk": "High",
+      "pattern": "\\b(?:simple|basic|standard|nothing\\s+crazy|a\\s+few\\s+pages|some\\s+features|etc\\.|and\\s+more|things\\s+like\\s+that)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Open-ended scope '{match}'",
+      "explanationTemplate": "Phrases like '{match}' often hide unstated pages or edge cases that turn into surprise scope creep later.",
+      "questionTemplate": "Just so we're aligned on \"{match}\", can we list the exact pages and features you need for launch?"
+    },
+    {
+      "id": "unclear-budget",
+      "pillar": "budget",
+      "priority": 90,
+      "risk": "High",
+      "pattern": "\\b(?:budget\\s+is\\s+flexible|flexible\\s+budget|affordable|reasonable|cheap|ballpark|TBD|not\\s+sure\\s+yet)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Unclear budget '{match}'",
+      "explanationTemplate": "'{match}' gives no numeric range to calibrate how custom or lightweight the build should be.",
+      "questionTemplate": "Since you noted \"{match}\", do you have a rough target budget range in mind so I can tailor the approach?"
+    },
+    {
+      "id": "undefined-target",
+      "pillar": "acceptance",
+      "priority": 78,
+      "risk": "Low",
+      "pattern": "\\b(?:responsive|scalable|robust|seamless)\\b",
+      "caseInsensitive": true,
+      "labelTemplate": "Undefined target '{match}'",
+      "explanationTemplate": "'{match}' sounds good on paper, but lacks concrete sign-off targets (like specific devices, browsers, or load benchmarks).",
+      "questionTemplate": "For \"{match}\", are there specific devices, browsers, or speed targets we should test against before sign-off?"
+    }
+  ]
+}
