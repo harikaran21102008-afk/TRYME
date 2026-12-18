@@ -2,6 +2,7 @@ async function requestJson(url, options = {}) {
   const { headers = {}, ...rest } = options;
   const hasBody = rest.body !== undefined && rest.body !== null;
   const res = await fetch(url, {
+    ...(hasBody || !AbortSignal.timeout ? {} : { signal: AbortSignal.timeout(8000) }),
     ...rest,
     headers: {
       ...(hasBody ? { 'Content-Type': 'application/json' } : {}),

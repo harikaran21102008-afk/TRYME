@@ -15,7 +15,7 @@ export function NotFoundPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#faf6ef] text-[#1c1815]">
+    <div className="secondary-page min-h-screen bg-[#ffffff] text-[#101f3b]">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
@@ -28,13 +28,13 @@ export function NotFoundPage({
       />
 
       <main id="main-content" className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-8">
-        <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#7b2d3b]">
+        <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#7140c3]">
           Error 404
         </p>
-        <h1 className="font-editorial opsz-hero mt-4 text-4xl font-light text-[#1c1815] sm:text-5xl">
+        <h1 className="font-editorial opsz-hero mt-4 text-4xl font-light text-[#101f3b] sm:text-5xl">
           This page could not be found.
         </h1>
-        <p className="mt-4 text-base text-[#54493f]">
+        <p className="mt-4 text-base text-[#435673]">
           The URL you requested does not match an active ScopeGuard page.
         </p>
 
@@ -50,7 +50,7 @@ export function NotFoundPage({
           <a
             href="/workspace"
             onClick={(e) => handleLink(e, '/workspace')}
-            className="link-quiet text-xs font-medium uppercase tracking-[0.16em] text-[#0f766e]"
+            className="link-quiet text-xs font-medium uppercase tracking-[0.16em] text-[#254de5]"
           >
             Open workspace
           </a>

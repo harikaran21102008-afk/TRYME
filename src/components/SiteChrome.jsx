@@ -1,4 +1,5 @@
-import { ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Menu, X, History } from 'lucide-react';
 import { ScopeGuardLockup, ScopeGuardLogoMark } from './ScopeGuardLogo';
 
 const NAV_LINKS = [
@@ -23,76 +24,80 @@ export function SiteHeader({
   onNavigate,
   historyCount = 0,
   onOpenHistory,
-  backendOnline = false,
 }) {
-  const handleLink = (e, href) => {
-    if (onNavigate && shouldInterceptLinkClick(e)) {
-      e.preventDefault();
+  const [expanded, setExpanded] = useState(false);
+  function link(href) {
+    return (event) => {
+      if (!onNavigate || !shouldInterceptLinkClick(event)) return;
+      event.preventDefault();
+      setExpanded(false);
       onNavigate(href);
-    }
-  };
+    };
+  }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1c1815]/10 bg-[#faf6ef]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8">
+    <header
+      className="site-top"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && expanded) {
+          setExpanded(false);
+          e.currentTarget.querySelector('.menu-toggle').focus();
+        }
+      }}
+    >
+      <div className="page-width">
         <a
+          className="wordmark"
           href="/"
-          onClick={(e) => handleLink(e, '/')}
-          className="focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:outline-none"
-          aria-label="ScopeGuard Home"
+          aria-label="ScopeGuard home"
+          onClick={link('/')}
         >
-          <ScopeGuardLockup size={30} theme="light" />
+          <ScopeGuardLockup size={39} />
         </a>
-
-        <nav
-          aria-label="Primary"
-          className="hidden items-center gap-7 text-xs font-medium tracking-[0.06em] text-[#54493f] md:flex"
+        <button
+          className="menu-toggle"
+          aria-controls="primary"
+          aria-expanded={expanded}
+          aria-label="Toggle navigation"
+          onClick={() => setExpanded(!expanded)}
         >
-          {NAV_LINKS.map((item) => {
-            const isActive = currentPath === item.href;
-            return (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={(e) => handleLink(e, item.href)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`link-quiet py-1 ${
-                  isActive ? 'font-semibold text-[#0f766e]' : ''
-                }`}
-              >
-                {item.label}
-              </a>
-            );
-          })}
-          {historyCount > 0 && onOpenHistory && (
-            <button
-              type="button"
-              onClick={onOpenHistory}
-              className="link-quiet cursor-pointer py-1"
+          {expanded ? <X /> : <Menu />}
+        </button>
+        <nav
+          id="primary"
+          className={expanded ? 'expanded' : ''}
+          aria-label="Primary"
+        >
+          {NAV_LINKS.map((item) => (
+            <a
+              className="link-quiet"
+              key={item.href}
+              href={item.href}
+              aria-current={currentPath === item.href ? 'page' : undefined}
+              onClick={link(item.href)}
             >
-              Saved ({historyCount})
+              {item.label}
+            </a>
+          ))}
+          {onOpenHistory && (
+            <button
+              onClick={() => {
+                setExpanded(false);
+                onOpenHistory();
+              }}
+            >
+              <History size={16} />
+              History{historyCount > 0 && ' (' + historyCount + ')'}
             </button>
           )}
         </nav>
-
-        <div className="flex items-center gap-4">
-          <span className="hidden items-center gap-1.5 text-xs font-medium text-[#54493f] sm:inline-flex">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                backendOnline ? 'bg-[#0f766e]' : 'bg-[#54493f]/40'
-              }`}
-            />
-            {backendOnline ? 'Synced' : 'Offline'}
-          </span>
-          <a
-            href="/workspace"
-            onClick={(e) => handleLink(e, '/workspace')}
-            className="sg-arrow-link inline-flex min-h-[44px] items-center gap-1.5 px-1 text-xs font-medium tracking-[0.06em] text-[#0f766e] transition-colors hover:text-[#115e59] focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:outline-none"
-          >
-            Open workspace
-            <ArrowRight className="h-3.5 w-3.5" />
-          </a>
-        </div>
+        <a
+          className="secondary workspace-link"
+          href="/workspace"
+          onClick={link('/workspace')}
+        >
+          <span>Open </span>workspace <ArrowRight size={16} />
+        </a>
       </div>
     </header>
   );
@@ -107,30 +112,49 @@ export function SiteFooter({ onNavigate }) {
   };
 
   return (
-    <footer className="bg-[#f3ecdf]/50 py-10">
+    <footer className="bg-[#eff5ff]/50 py-10">
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <div className="rule mb-6" />
-        <div className="flex flex-col justify-between gap-4 text-xs text-[#54493f] sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 text-xs text-[#435673] sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <ScopeGuardLogoMark size={20} theme="light" />
-            <span className="font-editorial text-sm font-medium tracking-[-0.02em] text-[#1c1815]">
+            <span className="font-editorial text-sm font-medium tracking-[-0.02em] text-[#101f3b]">
               ScopeGuard
             </span>
             <span>&middot;</span>
             <span>Clear, quote-backed project briefs</span>
           </div>
 
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-5">
-            <a href="/features" onClick={(e) => handleLink(e, '/features')} className="link-quiet">
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap items-center gap-5"
+          >
+            <a
+              href="/features"
+              onClick={(e) => handleLink(e, '/features')}
+              className="link-quiet"
+            >
               Features
             </a>
-            <a href="/samples" onClick={(e) => handleLink(e, '/samples')} className="link-quiet">
+            <a
+              href="/samples"
+              onClick={(e) => handleLink(e, '/samples')}
+              className="link-quiet"
+            >
               Samples
             </a>
-            <a href="/how-it-works" onClick={(e) => handleLink(e, '/how-it-works')} className="link-quiet">
+            <a
+              href="/how-it-works"
+              onClick={(e) => handleLink(e, '/how-it-works')}
+              className="link-quiet"
+            >
               How It Works
             </a>
-            <a href="/workspace" onClick={(e) => handleLink(e, '/workspace')} className="link-quiet">
+            <a
+              href="/workspace"
+              onClick={(e) => handleLink(e, '/workspace')}
+              className="link-quiet"
+            >
               Workspace
             </a>
           </nav>

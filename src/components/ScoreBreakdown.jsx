@@ -1,132 +1,196 @@
+import { memo } from 'react';
 import {
-  Gauge,
-  ShieldAlert,
   CheckCircle2,
-  AlertTriangle,
+  CircleDashed,
+  CircleHelp,
+  ShieldCheck,
+  ShieldAlert,
+  Activity,
 } from 'lucide-react';
 
-const RISK_BADGE = {
-  High: 'border-amber-700/30 bg-amber-50/90 text-amber-950',
-  Moderate: 'border-[#0f766e]/30 bg-[#0f766e]/10 text-[#115e59]',
-  Low: 'border-emerald-700/30 bg-emerald-50/90 text-emerald-950',
+const states = {
+  CONFIRMED: CheckCircle2,
+  UNCLEAR: CircleHelp,
+  MISSING: CircleDashed,
 };
 
-const FRIENDLY_PROGRESS = {
-  High: 'Needs Details',
-  Moderate: 'Almost Ready',
-  Low: 'Ready for Kickoff',
-};
+// Static geometry, animated in two composite layers. No render loop in the editor.
+const Ribbon = memo(function Ribbon() {
+  return (
+    <svg
+      className="signal"
+      aria-hidden="true"
+      viewBox="0 0 450 145"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <linearGradient id="crest">
+          <stop stopColor="#4d86ff" stopOpacity="0" />
+          <stop offset=".28" stopColor="#17bfec" />
+          <stop offset=".57" stopColor="#3259ff" />
+          <stop offset=".82" stopColor="#866bff" />
+          <stop offset="1" stopColor="#4a7ffb" stopOpacity=".3" />
+        </linearGradient>
+        <linearGradient id="wake">
+          <stop stopColor="#42fff7" stopOpacity="0" />
+          <stop offset=".44" stopColor="#46b7ff" />
+          <stop offset=".74" stopColor="#6964ff" />
+          <stop offset="1" stopColor="#29e4f5" />
+        </linearGradient>
+      </defs>
+      {['crest', 'wake'].map((id, k) => (
+        <g key={id} fill="none" stroke={'url(#' + id + ')'} strokeWidth=".85">
+          {Array.from({ length: 30 }, (_, i) => {
+            const f = i / 29;
+            return (
+              <path
+                key={i}
+                opacity={0.28 + f * 0.42}
+                d={
+                  k === 0
+                    ? 'M-8 93 C95 ' +
+                      (54 + f * 45) +
+                      ' 119 ' +
+                      (141 - 82 * f) +
+                      ' 206 ' +
+                      (61 + 36 * f) +
+                      ' S342 ' +
+                      (35 - 95 * f) +
+                      ' 475 ' +
+                      (82 - 52 * f)
+                    : 'M-8 88 C112 ' +
+                      (111 - 52 * f) +
+                      ' 146 ' +
+                      (5 + 93 * f) +
+                      ' 250 ' +
+                      (76 + 32 * f) +
+                      ' S375 ' +
+                      (33 + 76 * f) +
+                      ' 480 ' +
+                      (63 - 66 * f)
+                }
+              />
+            );
+          })}
+        </g>
+      ))}
+      <g fill="white" stroke="#538aff" strokeWidth="1.5">
+        <circle cx="145" cy="79" r="3" />
+        <circle cx="293" cy="52" r="4" />
+        <circle cx="362" cy="85" r="3" />
+      </g>
+    </svg>
+  );
+});
+
+function Dial({ value, empty }) {
+  return (
+    <div className="meter">
+      <svg viewBox="0 0 112 112" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="dial-ink" x1="0" x2="1" y1="0" y2="1">
+            <stop stopColor="#7654fd" />
+            <stop offset=".48" stopColor="#235af9" />
+            <stop offset="1" stopColor="#10d6e3" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="56"
+          cy="56"
+          r="51"
+          pathLength="120"
+          stroke="#739bed"
+          strokeWidth="4"
+          strokeDasharray=".45 1.55"
+        />
+        <circle
+          cx="56"
+          cy="56"
+          r="43"
+          pathLength="120"
+          stroke="#d6e4fc"
+          strokeWidth="7"
+          strokeDasharray="19 1"
+        />
+        <circle
+          className="dial-fill"
+          cx="56"
+          cy="56"
+          r="43"
+          pathLength="100"
+          stroke="url(#dial-ink)"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeDasharray="100"
+          strokeDashoffset={100 - value}
+          opacity={empty || !value ? 0 : 1}
+        />
+      </svg>
+      {empty ? (
+        <Activity className="pulse-icon" aria-hidden="true" />
+      ) : (
+        <b key={value}>{value + '%'}</b>
+      )}
+    </div>
+  );
+}
 
 export function ScoreBreakdown({
   stats,
   pillarAudit,
   isEmpty,
   onSelectPillar,
+  pending = false,
+  focusedPillarId,
 }) {
-  const clarity = isEmpty ? 0 : stats.clarityScore;
-  const barColor = isEmpty
-    ? 'bg-[#1c1815]/20'
-    : clarity >= 70
-    ? 'bg-emerald-700'
-    : clarity >= 40
-    ? 'bg-[#0f766e]'
-    : 'bg-amber-600';
-
+  const Risk = stats.riskLevel === 'Low' ? ShieldCheck : ShieldAlert;
   return (
-    <div className="rounded-xl border border-[#1c1815]/15 bg-[#faf6ef] p-4 shadow-[0_1px_2px_rgba(28,24,21,0.04)]">
-      {/* Row 1: Title + Progress */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Gauge className="h-4 w-4 text-[#0f766e]" />
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#54493f]">
-            Brief Readiness
-          </h2>
-        </div>
-
-        {isEmpty ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#1c1815]/15 bg-[#f3ecdf] px-2.5 py-0.5 text-[11px] font-medium text-[#54493f]">
-            Awaiting Request
-          </span>
-        ) : (
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                RISK_BADGE[stats.riskLevel] || RISK_BADGE.High
-              }`}
-            >
-              {FRIENDLY_PROGRESS[stats.riskLevel] || 'Needs Details'}
+    <section
+      className="readiness panel"
+      data-pending={pending}
+      aria-label="Brief readiness"
+    >
+      <Ribbon />
+      <div className="readiness-main">
+        <Dial value={isEmpty ? 0 : stats.readinessScore} empty={isEmpty} />
+        <div className="readiness-text">
+          <h2>Brief readiness</h2>
+          <p role="status">
+            {pending
+              ? 'Checking scope…'
+              : isEmpty
+                ? 'Add a message to check all six areas.'
+                : stats.confirmedPillarsCount +
+                  ' of ' +
+                  stats.totalPillars +
+                  ' areas confirmed'}
+          </p>
+          {!isEmpty && (
+            <span className="risk" data-risk={stats.riskLevel}>
+              <Risk />
+              {stats.riskLevel} risk
             </span>
-            <span className="font-editorial text-base font-medium tabular-nums text-[#1c1815]">
-              {stats.confirmedPillarsCount}/{stats.totalPillars} locked
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Progress Bar */}
-      <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#f3ecdf]">
-        <div
-          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
-          style={{ width: `${clarity}%` }}
-        />
-      </div>
-
-      {/* Row 2: KPI Pills + 6-Pillar Mini Strip */}
-      {isEmpty ? (
-        <p className="mt-3 text-xs text-[#54493f]">
-          Paste a client brief on the left to evaluate all 6 scope pillars.
-        </p>
-      ) : (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs tabular-nums">
-          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700/20 bg-emerald-50/70 px-2 py-0.5 font-medium text-emerald-950">
-            <CheckCircle2 className="h-3 w-3 text-emerald-700" />
-            {stats.confirmedCount} Confirmed
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-md border border-amber-700/20 bg-amber-50/70 px-2 py-0.5 font-medium text-amber-950">
-            <AlertTriangle className="h-3 w-3 text-amber-700" />
-            {stats.unclearCount} Unclear
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-md border border-[#7b2d3b]/25 bg-[#7b2d3b]/5 px-2 py-0.5 font-medium text-[#5e1f2b]">
-            <ShieldAlert className="h-3 w-3 text-[#7b2d3b]" />
-            {stats.missingPillarsCount}/{stats.totalPillars} Missing
-          </span>
+          )}
         </div>
-      )}
-
-      <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+      </div>
+      <div className="jump">
         {pillarAudit.map((p) => {
-          const isConf = !isEmpty && p.status === 'CONFIRMED';
-          const isUnclear = !isEmpty && p.status === 'UNCLEAR';
+          const Glyph = isEmpty ? CircleDashed : states[p.status];
           return (
             <button
               key={p.id}
-              type="button"
-              onClick={() => onSelectPillar?.(p.id)}
-              title={`${p.title}: ${isEmpty ? 'Pending' : p.status}`}
-              className={`sg-pill flex cursor-pointer items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:outline-none ${
-                isEmpty
-                  ? 'border-[#1c1815]/15 bg-[#f3ecdf]/50 text-[#54493f] hover:border-[#0f766e]/40 hover:text-[#1c1815]'
-                  : isConf
-                  ? 'border-emerald-700/25 bg-emerald-50/70 text-emerald-950 hover:border-emerald-700/50'
-                  : isUnclear
-                  ? 'border-amber-700/25 bg-amber-50/70 text-amber-950 hover:border-amber-700/50'
-                  : 'border-[#7b2d3b]/25 bg-[#7b2d3b]/5 text-[#5e1f2b] hover:border-[#7b2d3b]/50'
-              }`}
+              data-status={isEmpty ? 'EMPTY' : p.status}
+              data-focused={focusedPillarId === p.id}
+              disabled={isEmpty || pending}
+              onClick={() => onSelectPillar(p.id)}
+              aria-label={p.title + (isEmpty ? ' pending' : ' ' + p.status)}
             >
-              {isEmpty ? (
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#54493f]/40" />
-              ) : isConf ? (
-                <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
-              ) : isUnclear ? (
-                <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-              ) : (
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#7b2d3b]" />
-              )}
-              <span className="truncate">{p.shortTitle}</span>
+              <Glyph />
+              {p.id === 'acceptance' ? 'Sign-off' : p.shortTitle}
             </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

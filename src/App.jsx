@@ -1,5 +1,8 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
+  Plus,
+  BookOpen,
+  BookmarkPlus,
   LayoutGrid,
   FileText,
   ListChecks,
@@ -33,11 +36,7 @@ import {
   HowItWorksPage,
 } from './components/MarketingPages';
 import { NotFoundPage } from './components/NotFoundPage';
-import {
-  ROUTE_META,
-  getCanonicalUrl,
-  resolveRoutePath,
-} from './seo/routes';
+import { ROUTE_META, getCanonicalUrl, resolveRoutePath } from './seo/routes';
 
 const HISTORY_STORAGE_KEY = 'scopeguard_history_v1';
 const RULES_STORAGE_KEY = 'scopeguard_custom_rules_v1';
@@ -49,32 +48,29 @@ const TABS = [
   { id: 'questions', label: 'Questions', icon: HelpCircle },
 ];
 
-function runTimedAnalysis(text, customRules) {
-  const t0 = performance.now();
-  const result = analyzeRequest(text, customRules);
-  const t1 = performance.now();
-  return { result, elapsedMs: Math.max(0.1, t1 - t0) };
-}
-
 function setMetaTag(selector, attr, value) {
   const el = document.head.querySelector(selector);
   if (el) el.setAttribute(attr, value);
 }
 
 export default function App({ initialPath = null } = {}) {
-  const initialSample = SAMPLE_REQUESTS[0];
   const [customRules, setCustomRules] = useLocalStorage(RULES_STORAGE_KEY, {
     confirmedKeywords: [],
     unclearKeywords: [],
   });
   const [historyItems, setHistoryItems] = useLocalStorage(
     HISTORY_STORAGE_KEY,
-    []
+    [],
   );
 
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
+  const [openingShared, setOpeningShared] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(new URLSearchParams(window.location.search).get('brief')),
+  );
   const [sharedBriefData, setSharedBriefData] = useState(null);
   const [view, setView] = useState(() => {
     if (initialPath) return resolveRoutePath(initialPath, '');
@@ -138,6 +134,7 @@ export default function App({ initialPath = null } = {}) {
           });
         }
       }
+      if (active) setOpeningShared(false);
     })();
 
     return () => {
@@ -145,29 +142,24 @@ export default function App({ initialPath = null } = {}) {
     };
   }, [setHistoryItems, setCustomRules]);
 
-  const [activeSampleId, setActiveSampleId] = useState(initialSample.id);
-  const [rawText, setRawText] = useState(initialSample.text);
+  const [activeSampleId, setActiveSampleId] = useState(null);
+  const [rawText, setRawText] = useState('');
 
-  const initialTimed = useMemo(
-    () => runTimedAnalysis(initialSample.text, customRules),
-    []
-  );
-  const [analysis, setAnalysis] = useState(initialTimed.result);
-  const [analysisTimeMs, setAnalysisTimeMs] = useState(null);
+  const [analysis, setAnalysis] = useState(() => analyzeRequest(''));
+  const pending = rawText.trim().length > 0 && rawText !== analysis.text;
 
   const [activeTab, setActiveTab] = useState('audit');
   const [selectedSpanId, setSelectedSpanId] = useState(null);
   const [focusedPillarId, setFocusedPillarId] = useState(null);
   const [editedSections, setEditedSections] = useState({});
   const [checklistItems, setChecklistItems] = useState(
-    initialTimed.result.deliverablesChecklist
+    analysis.deliverablesChecklist,
   );
   const [toast, setToast] = useState(null);
   const pillarFocusTimerRef = useRef(null);
 
   // Prevents the debounced effect from overwriting restored snapshot state on History load
   const skipNextAutoSyncRef = useRef(true);
-  const analyzeSeqRef = useRef(0);
   const analyzeAbortRef = useRef(null);
 
   const toastTimerRef = useRef(null);
@@ -177,8 +169,8 @@ export default function App({ initialPath = null } = {}) {
       nextView === 'home'
         ? '/'
         : nextView === 'workspace'
-        ? '/workspace'
-        : resolveRoutePath(nextView, '');
+          ? '/workspace'
+          : resolveRoutePath(nextView, '');
     setView(targetPath);
     if (typeof window !== 'undefined') {
       if (replace) {
@@ -198,7 +190,9 @@ export default function App({ initialPath = null } = {}) {
       if (!briefId) {
         setSharedBriefData(null);
       }
-      setView(resolveRoutePath(window.location.pathname, window.location.search));
+      setView(
+        resolveRoutePath(window.location.pathname, window.location.search),
+      );
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('popstate', handlePopState);
@@ -235,76 +229,60 @@ export default function App({ initialPath = null } = {}) {
     }, 4200);
   }, []);
 
-  const executeAnalysis = useCallback(
-    async (text, rulesOverride = customRules) => {
-      skipNextAutoSyncRef.current = true;
-      const seq = ++analyzeSeqRef.current;
-      analyzeAbortRef.current?.abort();
+  // Samples and resets are deterministic. Render synchronously so switching
+  // briefs never exposes the previous client's highlights or an empty audit.
+  function replaceRequest(text) {
+    analyzeAbortRef.current?.abort();
+    skipNextAutoSyncRef.current = text !== rawText;
+    const result = analyzeRequest(text, customRules);
+    setAnalysis(result);
+    setChecklistItems(result.deliverablesChecklist);
+    setEditedSections({});
+    setSelectedSpanId(null);
+  }
 
-      if (backendOnline) {
-        const controller = new AbortController();
-        analyzeAbortRef.current = controller;
-        try {
-          const res = await apiClient.analyze(text, rulesOverride, controller.signal);
-          if (seq !== analyzeSeqRef.current) return;
-          setAnalysis(res.analysis);
-          setAnalysisTimeMs(res.serverTimeMs);
-          setChecklistItems(res.analysis.deliverablesChecklist);
-          setEditedSections({});
-          setSelectedSpanId(null);
-          return;
-        } catch (err) {
-          if (err?.name === 'AbortError' || seq !== analyzeSeqRef.current) return;
-          setBackendOnline(false);
-        }
-      }
-
-      if (seq !== analyzeSeqRef.current) return;
-      const { result, elapsedMs } = runTimedAnalysis(text, rulesOverride);
-      setAnalysis(result);
-      setAnalysisTimeMs(elapsedMs);
-      setChecklistItems(result.deliverablesChecklist);
-      setEditedSections({});
-      setSelectedSpanId(null);
-    },
-    [customRules, backendOnline]
-  );
-
-  // Live debounced analysis when typing or updating custom rules
   useEffect(() => {
     if (skipNextAutoSyncRef.current) {
       skipNextAutoSyncRef.current = false;
       return;
     }
-
+    if (!rawText.trim()) return;
+    const controller = new AbortController();
+    analyzeAbortRef.current = controller;
     const timer = setTimeout(async () => {
-      const seq = ++analyzeSeqRef.current;
-      analyzeAbortRef.current?.abort();
-
+      let result;
       if (backendOnline) {
-        const controller = new AbortController();
-        analyzeAbortRef.current = controller;
         try {
-          const res = await apiClient.analyze(rawText, customRules, controller.signal);
-          if (seq !== analyzeSeqRef.current) return;
-          setAnalysis(res.analysis);
-          setAnalysisTimeMs(res.serverTimeMs);
-          setChecklistItems(res.analysis.deliverablesChecklist);
-          return;
-        } catch (err) {
-          if (err?.name === 'AbortError' || seq !== analyzeSeqRef.current) return;
+          const signal = AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(6000),
+          ]);
+          result = (await apiClient.analyze(rawText, customRules, signal))
+            .analysis;
+        } catch {
+          if (controller.signal.aborted) return;
           setBackendOnline(false);
         }
       }
-
-      if (seq !== analyzeSeqRef.current) return;
-      const { result, elapsedMs } = runTimedAnalysis(rawText, customRules);
+      if (controller.signal.aborted) return;
+      result ??= analyzeRequest(rawText, customRules);
       setAnalysis(result);
-      setAnalysisTimeMs(elapsedMs);
-      setChecklistItems(result.deliverablesChecklist);
+      setChecklistItems((previous) => {
+        const items = result.deliverablesChecklist.map((item) => {
+          const existing = previous.find(
+            (old) => old.quote === item.quote && old.label === item.label,
+          );
+          return existing?.checked ? { ...item, checked: true } : item;
+        });
+        return items.concat(
+          previous.filter((item) => item.status === 'custom'),
+        );
+      });
     }, 180);
-
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [rawText, customRules, backendOnline]);
 
   const handleSaveToHistory = async (title) => {
@@ -321,7 +299,7 @@ export default function App({ initialPath = null } = {}) {
       try {
         const res = await apiClient.saveHistory(payload);
         setHistoryItems((prev) => [res.item, ...prev]);
-        showToast(`Saved "${title}" to live backend`);
+        showToast(`Saved "${title}" to history`);
         return res.item;
       } catch {
         setBackendOnline(false);
@@ -348,6 +326,9 @@ export default function App({ initialPath = null } = {}) {
     }
   };
 
+  const closeHistory = useCallback(() => setIsHistoryOpen(false), []);
+  const closeRules = useCallback(() => setIsRulesOpen(false), []);
+
   const handleSelectPillar = (pillarId) => {
     setActiveTab('audit');
     setFocusedPillarId(pillarId);
@@ -357,7 +338,13 @@ export default function App({ initialPath = null } = {}) {
     requestAnimationFrame(() => {
       document
         .getElementById(`pillar-${pillarId}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        ?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+            .matches
+            ? 'instant'
+            : 'smooth',
+          block: 'nearest',
+        });
     });
     pillarFocusTimerRef.current = setTimeout(() => {
       setFocusedPillarId(null);
@@ -367,7 +354,7 @@ export default function App({ initialPath = null } = {}) {
   const handleSelectQuote = (quote) => {
     if (!quote || !analysis?.spans) return;
     const match = analysis.spans.find(
-      (s) => s.quote.toLowerCase() === quote.toLowerCase()
+      (s) => s.quote.toLowerCase() === quote.toLowerCase(),
     );
     if (match) {
       setSelectedSpanId(match.id);
@@ -375,17 +362,17 @@ export default function App({ initialPath = null } = {}) {
   };
 
   const handleLoadFromHistory = (item, navOptions = {}) => {
-    skipNextAutoSyncRef.current = true;
+    skipNextAutoSyncRef.current = item.rawText !== rawText;
     setActiveSampleId(null);
     setRawText(item.rawText);
-    const { result, elapsedMs } = runTimedAnalysis(item.rawText, customRules);
+    analyzeAbortRef.current?.abort();
+    const result = analyzeRequest(item.rawText, customRules);
     setAnalysis(result);
-    setAnalysisTimeMs(elapsedMs);
     setEditedSections(item.editedSections || {});
     setChecklistItems(
       Array.isArray(item.checklistItems)
         ? item.checklistItems
-        : result.deliverablesChecklist
+        : result.deliverablesChecklist,
     );
     setSelectedSpanId(null);
     setIsHistoryOpen(false);
@@ -425,7 +412,7 @@ export default function App({ initialPath = null } = {}) {
     showToast(
       copied
         ? successMessage
-        : 'Clipboard blocked on this browser — please copy manually'
+        : 'Clipboard blocked on this browser — please copy manually',
     );
   };
 
@@ -484,23 +471,37 @@ export default function App({ initialPath = null } = {}) {
     const prevSampleId = activeSampleId;
     const prevEdits = editedSections;
     const prevChecklist = checklistItems;
+    if (rawText === sample.text) {
+      setActiveTab('audit');
+      return true;
+    }
     const hadManualChanges =
       Object.keys(prevEdits).length > 0 ||
       (prevRaw.trim() && prevSampleId === null && prevRaw !== sample.text);
 
+    if (
+      prevRaw.trim() &&
+      (hadManualChanges ||
+        JSON.stringify(prevChecklist) !==
+          JSON.stringify(analysis.deliverablesChecklist)) &&
+      !window.confirm(
+        'Replace your current work with this sample? Save it in History first if you want to keep it.',
+      )
+    )
+      return false;
     setActiveSampleId(sample.id);
     setRawText(sample.text);
     setActiveTab('audit');
-    executeAnalysis(sample.text);
+    replaceRequest(sample.text);
 
     if (hadManualChanges) {
       showToast(`Loaded "${sample.label}"`, () => {
         skipNextAutoSyncRef.current = true;
         setActiveSampleId(prevSampleId);
         setRawText(prevRaw);
-        const { result, elapsedMs } = runTimedAnalysis(prevRaw, customRules);
+        analyzeAbortRef.current?.abort();
+        const result = analyzeRequest(prevRaw, customRules);
         setAnalysis(result);
-        setAnalysisTimeMs(elapsedMs);
         setEditedSections(prevEdits);
         setChecklistItems(prevChecklist);
       });
@@ -508,8 +509,15 @@ export default function App({ initialPath = null } = {}) {
   };
 
   const handleChangeText = (value) => {
+    skipNextAutoSyncRef.current = false;
+    setSelectedSpanId(null);
     setActiveSampleId(null);
     setRawText(value);
+    if (!value.trim()) {
+      analyzeAbortRef.current?.abort();
+      setAnalysis(analyzeRequest(''));
+      setChecklistItems([]);
+    }
   };
 
   const handleReset = ({ silent = false } = {}) => {
@@ -520,16 +528,17 @@ export default function App({ initialPath = null } = {}) {
 
     setActiveSampleId(null);
     setRawText('');
-    executeAnalysis('');
+    setActiveTab('audit');
+    replaceRequest('');
 
     if (!silent && prevRaw.trim()) {
       showToast('Cleared brief', () => {
         skipNextAutoSyncRef.current = true;
         setActiveSampleId(prevSampleId);
         setRawText(prevRaw);
-        const { result, elapsedMs } = runTimedAnalysis(prevRaw, customRules);
+        analyzeAbortRef.current?.abort();
+        const result = analyzeRequest(prevRaw, customRules);
         setAnalysis(result);
-        setAnalysisTimeMs(elapsedMs);
         setEditedSections(prevEdits);
         setChecklistItems(prevChecklist);
       });
@@ -551,14 +560,14 @@ export default function App({ initialPath = null } = {}) {
   const handleToggleChecklist = (id) => {
     setChecklistItems((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, checked: !item.checked } : item
-      )
+        item.id === id ? { ...item, checked: !item.checked } : item,
+      ),
     );
   };
 
   const handleUpdateChecklistLabel = (id, label) => {
     setChecklistItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, label } : item))
+      prev.map((item) => (item.id === id ? { ...item, label } : item)),
     );
   };
 
@@ -602,14 +611,14 @@ export default function App({ initialPath = null } = {}) {
     if (analysis.questions.length === 0) return;
     await copyWithFeedback(
       buildClientQuestionsText(analysis.questions),
-      'Client clarification questions copied to clipboard'
+      'Client clarification questions copied to clipboard',
     );
   };
 
   const handleCopyMarkdown = async () => {
     await copyWithFeedback(
       getMarkdown(),
-      'Full Markdown brief copied to clipboard'
+      'Full Markdown brief copied to clipboard',
     );
   };
 
@@ -630,7 +639,7 @@ export default function App({ initialPath = null } = {}) {
     <div
       role="status"
       aria-live="polite"
-      className="animate-pop-in fixed right-5 bottom-5 z-50 flex items-center gap-3 rounded-md bg-[#1c1815] px-4 py-2.5 text-xs font-medium text-[#faf6ef] shadow-lg"
+      className="animate-pop-in fixed right-5 bottom-5 z-50 flex items-center gap-3 rounded-md bg-[#254de5] px-4 py-2.5 text-xs font-medium text-[#ffffff] shadow-lg"
     >
       <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5eead4]" />
       <span>{toast.message}</span>
@@ -642,7 +651,7 @@ export default function App({ initialPath = null } = {}) {
             setToast(null);
             fn();
           }}
-          className="rounded-sm bg-[#7b2d3b] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#faf6ef] hover:bg-[#5e1f2b]"
+          className="rounded-sm bg-[#7140c3] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#ffffff] hover:bg-[#542699]"
         >
           Undo
         </button>
@@ -653,13 +662,13 @@ export default function App({ initialPath = null } = {}) {
   const handleSaveSharedAnswers = async (id, clientAnswers) => {
     setHistoryItems((prev) =>
       prev.map((entry) =>
-        entry.id === id ? { ...entry, clientAnswers } : entry
-      )
+        entry.id === id ? { ...entry, clientAnswers } : entry,
+      ),
     );
     setSharedBriefData((prev) =>
       prev && prev.item?.id === id
         ? { ...prev, item: { ...prev.item, clientAnswers } }
-        : prev
+        : prev,
     );
 
     if (backendOnline) {
@@ -667,10 +676,10 @@ export default function App({ initialPath = null } = {}) {
         const res = await apiClient.updateHistoryItem(id, { clientAnswers });
         if (res?.item) {
           setHistoryItems((prev) =>
-            prev.map((entry) => (entry.id === id ? res.item : entry))
+            prev.map((entry) => (entry.id === id ? res.item : entry)),
           );
           setSharedBriefData((prev) =>
-            prev ? { ...prev, item: res.item } : prev
+            prev ? { ...prev, item: res.item } : prev,
           );
         }
         showToast('Answers saved to brief');
@@ -682,6 +691,16 @@ export default function App({ initialPath = null } = {}) {
 
     showToast('Answers saved locally');
   };
+
+  if (openingShared) {
+    return (
+      <main className="secondary-page min-h-screen grid place-items-center">
+        <p className="checking" role="status">
+          Opening shared brief…
+        </p>
+      </main>
+    );
+  }
 
   if (sharedBriefData) {
     return (
@@ -708,19 +727,19 @@ export default function App({ initialPath = null } = {}) {
     const sharedDrawer = (
       <HistoryDrawer
         isOpen={isHistoryOpen}
-        onClose={() => setIsHistoryOpen(false)}
+        onClose={closeHistory}
         historyItems={historyItems}
         onSaveCurrent={handleSaveToHistory}
         onLoadItem={handleLoadFromHistory}
         onDeleteItem={handleDeleteHistory}
         onShareItem={handleShareHistoryItem}
-        canSave={Boolean(rawText.trim())}
+        canSave={Boolean(rawText.trim()) && !pending}
         backendOnline={backendOnline}
       />
     );
 
     const handleTrySampleFromMarketing = (sample) => {
-      handleSelectSample(sample);
+      if (handleSelectSample(sample) === false) return;
       navigateToView('/workspace');
     };
 
@@ -788,11 +807,17 @@ export default function App({ initialPath = null } = {}) {
     return (
       <>
         <LandingPage
+          hasDraft={Boolean(rawText.trim())}
           onNavigate={navigateToView}
           onOpenBlankSheet={() => {
-            handleReset({ silent: true });
+            if (rawText) handleReset({ silent: true });
             setActiveTab('audit');
             navigateToView('/workspace');
+            requestAnimationFrame(() =>
+              document
+                .getElementById('client-request-input')
+                ?.focus({ preventScroll: true }),
+            );
           }}
           onTrySample={handleTrySampleFromMarketing}
           backendOnline={backendOnline}
@@ -806,13 +831,9 @@ export default function App({ initialPath = null } = {}) {
   }
 
   return (
-    <div className="min-h-screen text-[#1c1815]">
+    <div className="desk min-h-screen text-[#101f3b]">
       <div className="print:hidden">
         <HeaderBar
-          activeSampleId={activeSampleId}
-          onSelectSample={handleSelectSample}
-          onReset={handleReset}
-          stats={analysis.stats}
           historyCount={historyItems.length}
           customRulesCount={
             customRules.confirmedKeywords.length +
@@ -822,33 +843,99 @@ export default function App({ initialPath = null } = {}) {
           onOpenRules={() => setIsRulesOpen(true)}
           onGoHome={() => navigateToView('/')}
           onShareCurrent={handleShareCurrent}
-          canShare={Boolean(rawText.trim())}
+          canShare={Boolean(rawText.trim()) && !pending}
           backendOnline={backendOnline}
         />
 
-        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
-          <h1 className="font-editorial opsz-label mb-4 text-2xl font-light text-[#1c1815]">
-            Project Brief Workspace
-          </h1>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Left Column: Raw Request Input & Inline Source Inspector */}
-            <div className="lg:col-span-5">
+        <main className="desk-width">
+          <div className="desk-title">
+            <div>
+              <div className="kicker">
+                <span className="stack-mark" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                Workspace
+              </div>
+              <h1>
+                {SAMPLE_REQUESTS.find((s) => s.id === activeSampleId)?.label ||
+                  'Project brief'}
+              </h1>
+            </div>
+            <div className="toolbar">
+              <label className="sample-select">
+                <BookOpen />
+                Samples
+                <select
+                  aria-label="Choose a sample"
+                  value={activeSampleId || ''}
+                  onChange={(e) => {
+                    const item = SAMPLE_REQUESTS.find(
+                      (s) => s.id === e.target.value,
+                    );
+                    if (item) handleSelectSample(item);
+                  }}
+                >
+                  <option value="" disabled>
+                    Choose a sample
+                  </option>
+                  {SAMPLE_REQUESTS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button onClick={() => handleReset()} disabled={!rawText}>
+                <Plus />
+                New brief
+              </button>
+              <button
+                className="secondary"
+                disabled={pending || !rawText.trim()}
+                onClick={() => setIsHistoryOpen(true)}
+              >
+                <BookmarkPlus />
+                Save<span> brief</span>
+              </button>
+            </div>
+          </div>
+          <div className="desk-grid">
+            <div className="source-col">
               <SourceInspector
                 rawText={rawText}
                 onChangeText={handleChangeText}
-                onAnalyzeNow={() => executeAnalysis(rawText)}
+                pending={pending}
+                onAnalyzeNow={() => {
+                  setActiveTab('audit');
+                  if (window.matchMedia('(max-width: 1000px)').matches)
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector('.readiness')
+                        ?.scrollIntoView({
+                          block: 'start',
+                          behavior: window.matchMedia(
+                            '(prefers-reduced-motion: reduce)',
+                          ).matches
+                            ? 'instant'
+                            : 'smooth',
+                        }),
+                    );
+                }}
                 analysis={analysis}
                 selectedSpanId={selectedSpanId}
                 onSelectSpan={setSelectedSpanId}
-                analysisTimeMs={analysisTimeMs}
                 backendOnline={backendOnline}
                 activeSampleId={activeSampleId}
               />
             </div>
 
-            {/* Right/Center Column: Epistemic Audit & Brief Workspace */}
-            <div className="flex flex-col gap-4 lg:col-span-7">
+            {/* Review and edit the analyzed brief. */}
+            <div className="results-col" aria-busy={pending}>
               <ScoreBreakdown
+                pending={pending}
+                focusedPillarId={focusedPillarId}
                 stats={analysis.stats}
                 pillarAudit={analysis.pillarAudit}
                 isEmpty={analysis.isEmpty}
@@ -858,7 +945,28 @@ export default function App({ initialPath = null } = {}) {
               <div
                 role="tablist"
                 aria-label="Workspace Views"
-                className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#1c1815]/15 bg-[#faf6ef] p-1.5 shadow-[0_1px_2px_rgba(28,24,21,0.04)] sm:flex sm:flex-wrap sm:items-center"
+                className="workspace-tabs"
+                data-view={activeTab}
+                inert={pending}
+                onKeyDown={(event) => {
+                  const tabs = [...event.currentTarget.children];
+                  const i = tabs.indexOf(event.target);
+                  const twoRows = tabs[0].offsetTop !== tabs[2].offsetTop;
+                  const next = {
+                    ...(twoRows && {
+                      ArrowUp: (i + 2) % 4,
+                      ArrowDown: (i + 2) % 4,
+                    }),
+                    ArrowLeft: (i + 3) % 4,
+                    ArrowRight: (i + 1) % 4,
+                    Home: 0,
+                    End: 3,
+                  }[event.key];
+                  if (next === undefined) return;
+                  event.preventDefault();
+                  tabs[next].focus();
+                  tabs[next].click();
+                }}
               >
                 {TABS.map((tab) => {
                   const Icon = tab.icon;
@@ -867,8 +975,8 @@ export default function App({ initialPath = null } = {}) {
                     tab.id === 'questions'
                       ? analysis.questions.length
                       : tab.id === 'checklist'
-                      ? checklistItems.length
-                      : null;
+                        ? checklistItems.length
+                        : null;
 
                   return (
                     <button
@@ -877,75 +985,72 @@ export default function App({ initialPath = null } = {}) {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`sg-pill inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium tracking-[0.04em] focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:outline-none sm:flex-initial ${
-                        isActive
-                          ? 'bg-[#1c1815] text-[#faf6ef]'
-                          : 'text-[#54493f] hover:bg-[#f3ecdf] hover:text-[#1c1815]'
-                      }`}
+                      id={'tab-' + tab.id}
+                      aria-controls="workspace-panel"
+                      tabIndex={isActive ? 0 : -1}
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <Icon />
                       <span>{tab.label}</span>
-                      {badgeCount !== null && (
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none ${
-                            isActive
-                              ? 'bg-[#faf6ef]/15 text-[#faf6ef]'
-                              : 'bg-[#f3ecdf] text-[#54493f]'
-                          }`}
-                        >
-                          {badgeCount}
-                        </span>
-                      )}
+                      {badgeCount !== null && <small>{badgeCount}</small>}
                     </button>
                   );
                 })}
               </div>
 
-              <div className="rounded-xl border border-[#1c1815]/15 bg-[#f3ecdf]/45 p-4 sm:p-6">
-                <div key={activeTab} className="animate-pop-in">
-                {activeTab === 'audit' && (
-                  <PillarAudit
-                    pillarAudit={analysis.pillarAudit}
-                    onSelectSpan={setSelectedSpanId}
-                    isEmpty={analysis.isEmpty}
-                    focusedPillarId={focusedPillarId}
-                  />
-                )}
+              <div
+                inert={pending}
+                data-view={activeTab}
+                className="panel output"
+                role="tabpanel"
+                id="workspace-panel"
+                aria-labelledby={'tab-' + activeTab}
+              >
+                <div key={activeTab} className="tab-content">
+                  {activeTab === 'audit' && (
+                    <PillarAudit
+                      selectedSpanId={selectedSpanId}
+                      pillarAudit={analysis.pillarAudit}
+                      onSelectSpan={setSelectedSpanId}
+                      isEmpty={analysis.isEmpty}
+                      onTry={() => handleSelectSample(SAMPLE_REQUESTS[0])}
+                      focusedPillarId={focusedPillarId}
+                    />
+                  )}
 
-                {activeTab === 'brief' && (
-                  <DraftBriefEditor
-                    draftBrief={analysis.draftBrief}
-                    editedSections={editedSections}
-                    onEditSection={handleEditSection}
-                    onResetSection={handleResetSection}
-                    onResetAllSections={() => setEditedSections({})}
-                    onCopyMarkdown={handleCopyMarkdown}
-                    onDownloadMarkdown={handleDownloadMarkdown}
-                    onPrintBrief={() => window.print()}
-                  />
-                )}
+                  {activeTab === 'brief' && (
+                    <DraftBriefEditor
+                      draftBrief={analysis.draftBrief}
+                      editedSections={editedSections}
+                      onEditSection={handleEditSection}
+                      onResetSection={handleResetSection}
+                      onResetAllSections={() => setEditedSections({})}
+                      onCopyMarkdown={handleCopyMarkdown}
+                      onDownloadMarkdown={handleDownloadMarkdown}
+                      onPrintBrief={() => window.print()}
+                    />
+                  )}
 
-                {activeTab === 'checklist' && (
-                  <DeliverablesChecklist
-                    items={checklistItems}
-                    onToggleItem={handleToggleChecklist}
-                    onUpdateLabel={handleUpdateChecklistLabel}
-                    onAddItem={handleAddChecklistItem}
-                    onDeleteItem={handleDeleteChecklistItem}
-                    onSelectQuote={handleSelectQuote}
-                  />
-                )}
+                  {activeTab === 'checklist' && (
+                    <DeliverablesChecklist
+                      items={checklistItems}
+                      onToggleItem={handleToggleChecklist}
+                      onUpdateLabel={handleUpdateChecklistLabel}
+                      onAddItem={handleAddChecklistItem}
+                      onDeleteItem={handleDeleteChecklistItem}
+                      onSelectQuote={handleSelectQuote}
+                    />
+                  )}
 
-                {activeTab === 'questions' && (
-                  <ClarificationQuestions
-                    questions={analysis.questions}
-                    onCopyQuestions={handleCopyQuestions}
-                    onCopyMarkdown={handleCopyMarkdown}
-                    onDownloadMarkdown={handleDownloadMarkdown}
-                    onPrintBrief={() => window.print()}
-                    onSelectQuote={handleSelectQuote}
-                  />
-                )}
+                  {activeTab === 'questions' && (
+                    <ClarificationQuestions
+                      questions={analysis.questions}
+                      onCopyQuestions={handleCopyQuestions}
+                      onCopyMarkdown={handleCopyMarkdown}
+                      onDownloadMarkdown={handleDownloadMarkdown}
+                      onPrintBrief={() => window.print()}
+                      onSelectQuote={handleSelectQuote}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -954,19 +1059,19 @@ export default function App({ initialPath = null } = {}) {
 
         <HistoryDrawer
           isOpen={isHistoryOpen}
-          onClose={() => setIsHistoryOpen(false)}
+          onClose={closeHistory}
           historyItems={historyItems}
           onSaveCurrent={handleSaveToHistory}
           onLoadItem={handleLoadFromHistory}
           onDeleteItem={handleDeleteHistory}
           onShareItem={handleShareHistoryItem}
-          canSave={Boolean(rawText.trim())}
+          canSave={Boolean(rawText.trim()) && !pending}
           backendOnline={backendOnline}
         />
 
         <CustomRulesModal
           isOpen={isRulesOpen}
-          onClose={() => setIsRulesOpen(false)}
+          onClose={closeRules}
           customRules={customRules}
           onAddRule={handleAddRule}
           onRemoveRule={handleRemoveRule}

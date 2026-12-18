@@ -1,15 +1,15 @@
 const THEME_COLORS = {
   light: {
-    bracket: '#1c1815',
-    check: '#0f766e',
-    wordmark: 'text-[#1c1815]',
-    subtext: 'text-[#54493f]',
+    bracket: '#101f3b',
+    check: '#254de5',
+    wordmark: 'text-[#101f3b]',
+    subtext: 'text-[#435673]',
   },
   dark: {
-    bracket: '#faf6ef',
+    bracket: '#ffffff',
     check: '#5eead4',
-    wordmark: 'text-[#faf6ef]',
-    subtext: 'text-[#faf6ef]/70',
+    wordmark: 'text-[#ffffff]',
+    subtext: 'text-[#ffffff]/70',
   },
   mono: {
     bracket: 'currentColor',

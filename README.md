@@ -104,7 +104,7 @@ cd ..
 ./rust/target/x86_64-pc-windows-gnullvm/release/scopeguard-server.exe
 ```
 
-Optional environment variables: `PORT` (default `5173`), `SCOPEGUARD_DB_PATH` (default `server/data/db.json`), `SCOPEGUARD_DIST_DIR` (default `dist`).
+Set `SCOPEGUARD_HOST=127.0.0.1` for a loopback-only Rust server. The default is `0.0.0.0`. Other optional variables include `PORT` (default `5173`), `SCOPEGUARD_DB_PATH` (default `server/data/db.json`), `SCOPEGUARD_DIST_DIR` (default `dist`).
 
 ## Deploy to Cloudflare Workers
 
@@ -148,3 +148,17 @@ Without a KV binding, the Worker uses isolate memory (while the browser also per
 | `DELETE` | `/api/history/:id` | Delete a saved snapshot |
 | `GET` | `/api/rules` | Get custom keyword rules |
 | `PUT` | `/api/rules` | Update custom keyword rules |
+
+## Light interface and local preview
+
+Run `npm ci` and `npm run build` from the repository root. With Rust installed, run the following in PowerShell from the same directory.
+
+```powershell
+$env:SCOPEGUARD_HOST = '127.0.0.1'
+$env:SCOPEGUARD_DB_PATH = '.local/db.json'
+cargo run --release --locked --manifest-path rust/Cargo.toml
+```
+
+Visit [localhost](http://localhost:5173/). Use **Start an audit** for an empty workspace or **Try this sample** to inspect a prefilled message. **Save brief** opens the history drawer. Give your work a name and press **Save** before reloading. A localhost sharing URL is accessible only on the machine running the service.
+
+The interactive homepage uses a lazy-loaded Three.js scene. Reduced motion, data saving and unavailable WebGL use an SVG fallback. Inter and Fraunces are bundled locally. Run `npm test` for the interface and analyzer tests and `cargo test --locked --manifest-path rust/Cargo.toml` for the Rust suite.

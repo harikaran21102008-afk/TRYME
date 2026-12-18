@@ -542,7 +542,8 @@ async fn main() {
     };
 
     let app = build_router(state, dist_opt);
-    let addr = format!("0.0.0.0:{port}");
+    let host = std::env::var("SCOPEGUARD_HOST").unwrap_or_else(|_| "0.0.0.0".to_owned());
+    let addr = format!("{host}:{port}");
     let listener = tokio::net::TcpListener::bind(&addr)
         .await
         .expect("Failed to bind TCP listener");

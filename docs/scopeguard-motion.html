@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScopeGuard · Light theme motion study</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--mint:#006f65;--amber:#a44a08;--lilac:#7140c3;--accent:var(--mint);--beam:#10dfc0;--line:#132f5c29}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 82% 35%,#dceaff 0,transparent 50%),linear-gradient(115deg,#fff 12%,#f0f6ff 74%,#fbfdff);color:#101f3b;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+body[data-state="1"]{--accent:var(--amber);--beam:#ff9e37}
+body[data-state="2"]{--accent:var(--lilac);--beam:#9963ff}
+button{font:inherit;cursor:pointer;color:inherit;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid #244cdd;outline-offset:5px}
+.shell{max-width:1500px;width:89%;margin:auto}
+header,.brand,.replay,footer,.meta,.status,.sample,.num{display:flex;align-items:center}
+header,footer,.meta{justify-content:space-between}
+header{height:88px;border-bottom:1px solid var(--line)}
+.brand{font-weight:650;font-size:23px;letter-spacing:-1px;gap:10px}
+.brand svg{width:33px;color:#254de5}
+.label,.num{font:600 11px/1.5 Consolas,"Courier New",monospace;letter-spacing:.12em;text-transform:uppercase;color:#465e7a}
+.replay{background:#fff9;color:#193fac;border:1px solid #234da845;gap:9px;border-radius:30px;font-size:14px;min-height:44px;padding:0 19px}
+.replay:hover,.option:hover{background:#2363db0c}
+main{display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;min-height:clamp(530px,calc(100svh - 280px),790px);padding:30px 0 32px}
+.copy{z-index:2}
+.eyebrow{color:#254de5;display:flex;align-items:center;gap:12px}
+.eyebrow:before{content:"";height:1px;width:36px;background:currentColor}
+h1{font-size:clamp(54px,6.05vw,106px);line-height:1.01;letter-spacing:-.066em;margin:26px 0 22px;font-weight:600}
+em{font:italic 1.02em/1.1 Georgia,serif;color:#254de5;letter-spacing:-.063em}
+p{margin:0}
+.sub{font-size:clamp(17px,1.42vw,23px);max-width:39ch;line-height:1.55;color:#435673;text-wrap:balance}
+.sample{margin-top:40px;gap:10px}
+.sample svg{width:17px}
+blockquote{margin:13px 0 0;font-size:clamp(16px,1.23vw,21px);max-width:46ch;line-height:1.7;color:#273c59}
+mark{color:inherit;background:none;border-radius:4px}
+body[data-state="0"] .book,body[data-state="1"] .quick{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent)}
+.stage{position:relative;isolation:isolate;display:grid;justify-items:center;align-self:center;padding-bottom:6px;color:var(--accent)}
+.stage:before,.stage:after{content:"";inset:-5% -5% 0;position:absolute;z-index:-1;pointer-events:none}
+.stage:before{background:radial-gradient(ellipse at center,#8ebaff63,transparent 64%)}
+.stage:after{background:linear-gradient(#1a61bf1c 1px,transparent 1px),linear-gradient(90deg,#1a61bf1c 1px,transparent 1px);background-size:45px 45px;mask-image:radial-gradient(ellipse,#000 15%,transparent 70%)}
+.art{width:100%;max-width:790px;overflow:visible;display:block;color:var(--beam);filter:drop-shadow(0 23px 22px #13479c28)}
+.readout{margin-top:-9%;width:79%;min-height:140px;padding:18px 23px;border-radius:15px;background:linear-gradient(125deg,#fffffff7,#f8fcfff7);box-shadow:0 16px 40px #254d9520,inset 0 1px #fff;border:1px solid #b8cef2;position:relative}
+.readout:before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
+.status{gap:8px;font-weight:600;font-size:14px}
+.result{color:#162a4a;font-size:clamp(16px,1.25vw,21px);line-height:1.4;margin-top:10px;text-wrap:pretty}
+.status b{font-size:18px;line-height:1}
+.options{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);gap:1px}
+.option{position:relative;text-align:left;padding:24px 7%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;min-height:105px}
+.option+.option{border-left:1px solid var(--line)}
+.option[aria-pressed=true]{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent)}
+.option[aria-pressed=true]:after{content:"";position:absolute;top:-1px;height:2px;left:0;right:0;background:var(--accent);box-shadow:0 0 14px var(--beam)}
+.option strong{display:block;font-size:clamp(18px,1.5vw,24px);font-weight:500;letter-spacing:-.03em}
+.option small{color:var(--tone);font-size:14px}
+.option .num{color:#4a617c}
+.option .arrow{color:var(--tone);font-size:23px}
+footer{padding:21px 0 26px;gap:16px}
+footer p{font-size:14px;color:#49607d}
+#sweep{opacity:0}
+#tick,#query,#gap{display:none}
+[data-state="0"] #tick,[data-state="1"] #query,[data-state="2"] #gap{display:block}
+@media(max-width:1000px){
+.shell{width:92%}.readout{width:94%;min-height:155px}h1{font-size:5.9vw}.option{padding:20px 5%;gap:10px}.sample{margin-top:24px}
+}
+@media(max-width:760px){
+.shell{width:89%;max-width:550px}header{height:70px}.brand{font-size:20px;gap:6px}header .label,.option .arrow,.option .num,footer .label{display:none}
+main{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:26px 0 18px;min-height:0}
+h1{font-size:clamp(40px,11.5vw,68px);margin:14px 0 12px}.sub{font-size:16px}.sample{margin-top:18px}blockquote{font-size:15px;margin-top:6px;line-height:1.55}
+.stage{width:100%}.art{width:min(100%,365px)}.readout{width:100%;padding:14px 16px;min-height:132px}.result{font-size:15px}.label{font-size:10px}
+.option{display:block;text-align:center;min-height:76px;padding:8px 2px}.option strong{font-size:clamp(13px,3.6vw,17px)}.option small{font-size:12px}footer{padding:14px 0 22px}footer p{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.replay{display:none}}
+</style>
+</head>
+<body data-state="0">
+<div class="shell">
+<header>
+<div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M11 5H4V27H11 M21 5H28V27H21" stroke="#101f3b"/><path d="M10 16l4 4 8-9" stroke="currentColor"/></svg>ScopeGuard</div>
+<span class="label">Homepage &nbsp; / &nbsp; Motion study</span>
+<button class="replay"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a7 7 0 1 1 1 5 M3 3v6h6"/></svg>Replay</button>
+</header>
+<main>
+<div class="copy">
+<div class="label eyebrow">Client scope audit</div>
+<h1>Clear scope.<br><em>Fewer surprises.</em></h1>
+<p class="sub">Turn a client message into a project brief. See what’s agreed, what’s vague and what to ask next.</p>
+<div class="label sample"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>Sample email &nbsp; / &nbsp; Wellness studio</div>
+<blockquote>“Hey team, we need to build a modern website <mark class="quick">quickly</mark> with a <mark class="book">booking form</mark> and clean UI for our new wellness studio.”</blockquote>
+</div>
+<div class="stage">
+<svg class="art" viewBox="0 0 700 484" aria-hidden="true" fill="none">
+<defs>
+<linearGradient id="metal"><stop stop-color="#87b1e3"/><stop offset=".05" stop-color="#ffffff"/><stop offset=".09" stop-color="#a5c5f4"/><stop offset=".37" stop-color="#699be3"/><stop offset=".49" stop-color="#eefbff"/><stop offset=".52" stop-color="#7d9fd3"/><stop offset=".64" stop-color="#4271c5"/><stop offset=".93" stop-color="#c2dbff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="face" x2=".72" y2="1"><stop stop-color="#cbeaff" stop-opacity=".67"/><stop offset=".25" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".54" stop-color="#e9f4ff" stop-opacity=".93"/><stop offset=".8" stop-color="#accaff" stop-opacity=".88"/><stop offset="1" stop-color="#5586e5"/></linearGradient>
+<linearGradient id="cut"><stop stop-color="#fff"/><stop offset=".25" stop-color="#719ee7"/><stop offset=".49" stop-color="white"/><stop offset=".71" stop-color="#87a4ed"/><stop offset="1" stop-color="#d7f9ff"/></linearGradient>
+<linearGradient id="paper" x2=".3" y2="1"><stop stop-color="#1338b4"/><stop offset=".55" stop-color="#4077ff"/><stop offset="1" stop-color="#102e9f"/></linearGradient>
+<radialGradient id="light"><stop stop-color="currentColor" stop-opacity=".6"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+<filter id="blur" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="10"/></filter>
+<path id="tile" d="M105 150 Q82 138 106 126 L326 22 Q350 11 374 22 L594 126 Q618 138 595 150 L375 255 Q350 267 325 255Z"/>
+<g id="slab"><path d="M94 138V155 Q94 162 106 168 L325 273 Q350 285 375 273 L594 168 Q606 162 606 155 V138Z" fill="url(#metal)" stroke="url(#cut)"/>
+<use href="#tile" y="11" fill="#f6fbff" stroke="url(#cut)"/>
+<use href="#tile" y="6" stroke="currentColor" stroke-width="3" opacity=".85"/>
+<use href="#tile" fill="url(#face)" stroke="url(#cut)" stroke-width="2"/>
+<use href="#tile" transform="translate(35 14) scale(.9)" stroke="#617ebd" opacity=".3"/>
+<path d="m131 171 41 20m5 2 6 3m5 2 6 3" stroke="#2555aa" stroke-width="4"/>
+<path d="m476 215 57-27" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+</g>
+<path id="brackets" d="M-54-79H-106V79H-54 M54-79H106V79H54"/>
+<clipPath id="mask"><use href="#tile"/></clipPath>
+</defs>
+<g stroke="#4776c5" opacity=".36" stroke-dasharray="3 7"><path d="M20 180 387 5M313 5l367 175M20 320l312 148m36 0 312-148M94 142v190m512-190v190M350 260v200"/></g>
+<g stroke="#4577e5" opacity=".8"><path d="M38 137h14m-7-7v14m607 184h14m-7-7v14M38 328h14m-7-7v14m607-198h14m-7-7v14"/></g>
+<ellipse cx="350" cy="359" rx="294" ry="110" fill="url(#light)" opacity=".43"/>
+<g id="stack">
+<g transform="translate(0 159)"><g id="bottom"><use href="#slab"/><use href="#tile" stroke="currentColor" filter="url(#blur)" stroke-width="7"/></g></g>
+<g transform="translate(0 82)"><g id="middle"><use href="#slab"/><use href="#tile" fill="currentColor" opacity=".23"/><use href="#tile" stroke="currentColor" stroke-width="2"/><use href="#tile" stroke="currentColor" filter="url(#blur)" stroke-width="10"/>
+<path d="M205 155l125 60q20 9 40 0l125-60" stroke="currentColor" stroke-width="3"/></g></g>
+<g id="top">
+<use href="#slab"/>
+<g clip-path="url(#mask)">
+<ellipse cx="355" cy="130" rx="230" ry="123" fill="url(#light)" opacity=".24"/>
+<path d="m90 96 399-95-30 23L60 119Zm33 10L565 0l-6 8L117 114Z" fill="white" opacity=".48"/>
+<path d="M110 185 610 87" stroke="white" stroke-width="40" opacity=".27"/>
+<g id="sweep"><path d="M80 0h545" stroke="currentColor" stroke-width="18" filter="url(#blur)"/><path d="M80 0h545" stroke="white" stroke-width="2"/></g>
+</g>
+<g transform="translate(350 131) matrix(.91 .435 -.91 .435 0 0)" stroke-width="22" stroke-linecap="square">
+<use href="#brackets" transform="translate(12 12)" stroke="#729ae4"/><use href="#brackets" transform="translate(6 6)" stroke="url(#metal)"/><use href="#brackets" stroke="url(#paper)"/>
+<g style="stroke:var(--accent)">
+<path id="tick" d="M-55 9-9 36 40-58" stroke-width="24"/>
+<path id="query" d="M-37-36C-36-82 43-80 41-38 40-5 0-12 0 15M0 57v1"/>
+<path id="gap" d="M-40 0H40" stroke-dasharray="2 37"/>
+</g></g>
+</g></g>
+</svg>
+<div class="readout" role="status" aria-atomic="true">
+<div class="meta"><span class="status"><b aria-hidden="true">✓</b><span id="state">Confirmed</span></span><span class="label" id="pillar">Features</span></div>
+<p class="result">Booking form functionality</p>
+</div>
+</div>
+</main>
+<div class="options" role="group" aria-label="Explore sample findings">
+<button class="option" style="--tone:var(--mint)" aria-pressed="true"><span class="num">01</span><span><strong>Booking form</strong><small>Confirmed</small></span><span class="arrow" aria-hidden="true">↗</span></button>
+<button class="option" style="--tone:var(--amber)" aria-pressed="false"><span class="num">02</span><span><strong>Quickly</strong><small>Unclear</small></span><span class="arrow" aria-hidden="true">↗</span></button>
+<button class="option" style="--tone:var(--lilac)" aria-pressed="false"><span class="num">03</span><span><strong>Budget</strong><small>Missing</small></span><span class="arrow" aria-hidden="true">↗</span></button>
+</div>
+<footer><p>Select a finding to see how the brief changes.</p><span class="label">ScopeGuard &nbsp; / &nbsp; 01</span></footer>
+</div>
+<script>
+const cases=[
+['✓','Confirmed','Features','Booking form functionality'],
+['?','Unclear','Timeline','You mentioned needing this "quickly"—do you have a hard launch date on the calendar?'],
+['…','Missing','Budget','What is the approved budget range, and are there required tech stack, hosting, or compliance constraints?']
+];
+const $=q=>document.querySelector(q);
+const controls=[...document.querySelectorAll('.option')];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let animations=[];
+function stop(){animations.forEach(a=>a.cancel());animations=[]}
+function play(){
+ stop();
+ if(reduce.matches || document.hidden)return;
+ function animate(selector,frames,duration,delay=0,easing='cubic-bezier(.2,.8,.2,1)'){
+ animations.push($(selector).animate(frames,{duration,delay,easing,fill:'backwards'}));
+ }
+ for(const [id,y] of [['#top',54],['#middle',5],['#bottom',-52]]){
+ animate(id,[{transform:'translateY('+y+'px)'},{transform:'translateY(0)'}],740);
+ }
+ animate('#sweep',[{transform:'translateY(10px)',opacity:0},{opacity:.85,offset:.45},{opacity:0,transform:'translateY(268px)'}],600,230,'ease-in-out');
+ animate('.readout',[{transform:'translateY(8px)'},{transform:'translateY(0)'}],350,110);
+}
+controls.forEach((control,i)=>control.onclick=()=>{
+ document.body.dataset.state=i;
+ controls.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+ const [symbol,state,pillar,output]=cases[i];
+ $('.status b').textContent=symbol;$('#state').textContent=state;
+ $('#pillar').textContent=pillar;$('.result').textContent=output;
+ play();
+});
+$('.replay').onclick=play;
+reduce.onchange=stop;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+play();
+</script>
+</body>
+</html>
